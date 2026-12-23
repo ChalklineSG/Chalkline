@@ -465,6 +465,7 @@ svg.im{flex:1;min-height:0;width:100%;display:block;background:#fff;overflow:hid
 
 .bq-ng{font:inherit;font-size:.85em;font-weight:700;padding:.3em .9em;border-radius:999px;border:2px solid #ffffff99;background:#ffffff26;color:#fff;cursor:pointer;white-space:nowrap}.bq-ng:hover{background:#ffffff40}.bq-ng.arm{background:#e84a5f;border-color:#fff}
 .bq-qimg.big{max-height:52cqh;height:52cqh;margin:6px 0 10px}
+.bq-qh{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.bq-qn{margin-left:auto;border:2px solid currentColor;border-radius:999px;padding:1px 9px;white-space:nowrap;letter-spacing:.5px}
 .qed-ov{position:fixed;inset:0;z-index:2000000;background:#0009;display:flex;align-items:center;justify-content:center;font-family:"Segoe UI",system-ui,Arial,sans-serif}
 .qed{width:min(1120px,calc(100vw - 24px));height:min(720px,calc(100vh - 24px));background:#fffdf7;color:#1f2725;border-radius:18px;overflow:hidden;box-shadow:0 20px 60px #000b;display:flex;flex-direction:column;font-size:15px}
 .qed-hd{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1d4e89;color:#fff;flex-wrap:wrap}
@@ -499,6 +500,18 @@ svg.im{flex:1;min-height:0;width:100%;display:block;background:#fff;overflow:hid
 .qed-tip{font-size:13px;color:#6f7873}
 .qed-text{flex:1;font-family:Consolas,monospace;font-size:14px;line-height:1.6;border:2px solid #e3ddcf;border-radius:12px;padding:10px;resize:none;color:#1f2725}
 @media (max-width:700px){.qed-side{width:150px}.qed-grid{grid-template-columns:1fr}}
+.qed-ord .qed-seg{display:inline-flex;background:#ffffff26;border-radius:999px;padding:2px}
+.qed-seg button{border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.qed-seg button.on{background:#ffc93c;color:#1f2725}
+.qed-hd .qed-pill,.qed-hd .qed-b{white-space:nowrap}
+.qed-qr.drag{opacity:.4}.qed-qr.over{box-shadow:0 -3px 0 #1d4e89}.qed-qr[draggable]{cursor:grab}
+.qed-qw{position:relative;display:flex;gap:14px;align-items:stretch;border:2px solid #e3ddcf;border-radius:14px;background:#fff;flex:none}
+.qed-qw:focus-within{border-color:#1d4e89}.qed-qw.drop{border-color:#2f9e6e;border-style:dashed;background:#f0faf4}
+.qed-qw .qed-q{flex:1;border:0;min-height:130px}
+.qed-qw.has{padding:10px}.qed-qw.has .qed-q{min-height:170px;padding-top:60px!important}
+.qed-qi{position:relative;height:170px;aspect-ratio:4/3;border-radius:10px;overflow:hidden;flex:none;background:#eee}.qed-qi img{width:100%;height:100%;object-fit:cover;display:block}
+.qed-qib{position:absolute;left:6px;right:6px;bottom:6px;display:flex;justify-content:space-between}.qed-qib button{border:0;background:#000b;color:#fff;font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;cursor:pointer}
+.qed-addp{position:absolute;right:10px;bottom:10px;border:1px dashed #9aa19d;border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;font-weight:700;color:#1d4e89;background:#f6f3ea;cursor:pointer}
 .qed-ord .qed-seg{display:inline-flex;background:#ffffff26;border-radius:999px;padding:2px}
 .qed-seg button{border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;white-space:nowrap}
 .qed-seg button.on{background:#ffc93c;color:#1f2725}
@@ -6618,10 +6631,12 @@ let STK_N=0;function stkSVG(pack,id){const a=PACKS[pack].items[id][1],u='stk-cut
       for (const d of tries) { const c = t.v ? { i: t.i, v: true, r: s.r - d, c: s.c } : { i: t.i, v: false, r: s.r, c: s.c - d }; if (fits(fl, c, j)) { fl[j] = c; save(); draw(); return; } }
       env.toast('No room to turn that ship here. Move it first.'); draw(); }
 
-    function pick(r, c) { const q = nextQ(); D.ans = false;
+    const prepQ = q => { if (q && D.mc !== false && q.wr && q.wr.length && q.a) q.opts = q.ord ? q.ord.slice(0, 4) : shuffle([q.a].concat(q.wr.slice(0, 3))); return q; };
+    function pick(r, c) { const q = prepQ(nextQ()); D.ans = false;
       if (!q) { D.pend = { r, c, q: null }; fire(); return; }
-      if (D.mc !== false && q.wr && q.wr.length && q.a) q.opts = q.ord ? q.ord.slice(0, 4) : shuffle([q.a].concat(q.wr.slice(0, 3)));
       D.pend = { r, c, q }; save(); snd('fire'); draw(); }
+    // skip: same team, same square, the next question (no penalty)
+    function skipQ() { const p = D.pend; if (!p || !p.q || p.pick != null) return; const q = prepQ(nextQ()); if (!q) return; D.ans = false; p.q = q; save(); draw(); }
     let mcT = 0; if (env.onRemove) env.onRemove(() => clearTimeout(mcT));
     function choose(i) { const p = D.pend; if (!p || !p.q || !p.q.opts || p.pick != null) return; p.pick = i; const ok = p.q.opts[i] === p.q.a; save(); draw();
       if (!ok) snd('miss'); clearTimeout(mcT); mcT = setTimeout(() => { if (D.pend !== p) return; ok ? fire() : noShot(); }, ok ? 1100 : 1800); }
@@ -6713,14 +6728,14 @@ let STK_N=0;function stkSVG(pack,id){const a=PACKS[pack].items[id][1],u='stk-cut
         panel.append(el('div', { class: 'bq-win', style: '--tc:' + (w >= 0 ? tc(w) : '#555') }, el('div', { class: 'bq-big' }, '🏆'), el('b', null, w >= 0 ? nm(w) + ' wins!' : 'It’s a draw!'),
           el('div', null, nm(0) + ' ' + D.score[0] + ' · ' + nm(1) + ' ' + D.score[1])), el('div', { class: 'bq-row' }, btn('New game', 'pri', newGame), btn('↶ Undo last shot', 'ghost small', undo))); }
       else if (D.pend) { const p = D.pend, q = p.q;
-        panel.append(el('div', { class: 'bq-q', style: '--tc:' + tc(D.turn) }, el('div', { class: 'bq-qh' }, nm(D.turn) + ' fires at ' + ROWS[p.r] + (p.c + 1)),
+        panel.append(el('div', { class: 'bq-q', style: '--tc:' + tc(D.turn) }, el('div', { class: 'bq-qh' }, el('span', null, nm(D.turn) + ' fires at ' + ROWS[p.r] + (p.c + 1)), q.n != null ? el('span', { class: 'bq-qn' }, 'Question ' + (q.n + 1)) : null),
           q.pic ? picEl(q.pic, picOnly) : null, String(q.q || '').trim() ? el('p', { class: 'bq-qt' }, q.q) : null,
           q.opts ? [el('div', { class: 'bq-mcg' }, q.opts.map((o, i) => { const st = p.pick == null ? (D.ans && o === q.a ? ' hint' : '') : (o === q.a ? ' ok' : i === p.pick ? ' no' : ' dim');
               return el('button', { class: 'bq-mc' + st, disabled: p.pick != null, onclick: e => { e.stopPropagation(); choose(i); } }, el('b', null, String(i + 1)), el('span', null, o), st === ' ok' ? el('i', null, '✓') : st === ' no' ? el('i', null, '✗') : null); })),
-            p.pick == null ? el('div', { class: 'bq-row' }, btn(D.ans ? 'Hide answer' : '👁 Show answer', 'grey small', () => { D.ans = !D.ans; save(); draw(); }), el('span', { class: 'bq-hint' }, 'Click the option the team chooses'))
+            p.pick == null ? el('div', { class: 'bq-row' }, btn(D.ans ? 'Hide answer' : '👁 Show answer', 'grey small', () => { D.ans = !D.ans; save(); draw(); }), btn('⏭ Skip question', 'ghost small', skipQ), el('span', { class: 'bq-hint' }, 'Click the option the team chooses'))
               : q.opts[p.pick] === q.a ? el('div', { class: 'bq-res ok' }, '✓ Correct! FIRE! 💥') : el('div', { class: 'bq-res no' }, '✗ Not quite. No shot this time.')]
           : [D.ans ? el('div', { class: 'bq-qa' }, '✓ ' + (q.a || '(no answer given)')) : null,
-            el('div', { class: 'bq-row' }, btn(D.ans ? 'Hide answer' : '👁 Answer', 'grey', () => { D.ans = !D.ans; save(); draw(); }), btn('✗ No shot', 'red', noShot), btn('✓ FIRE! 💥', 'go', fire))],
+            el('div', { class: 'bq-row' }, btn(D.ans ? 'Hide answer' : '👁 Answer', 'grey', () => { D.ans = !D.ans; save(); draw(); }), btn('✗ No shot', 'red', noShot), btn('✓ FIRE! 💥', 'go', fire)), el('div', { class: 'bq-row' }, btn('⏭ Skip question', 'ghost small', skipQ))],
           p.pick == null ? el('button', { class: 'bq-link', onclick: () => { D.pend = null; D.qi = Math.max(0, D.qi - 1); save(); draw(); } }, 'Pick a different square') : null)); }
       else { panel.append(el('div', { class: 'bq-turn', style: '--tc:' + tc(D.turn) }, D.note ? el('div', { class: 'bq-note' }, D.note) : null, el('b', null, nm(D.turn) + '’s turn'), el('div', null, 'Choose a square in ' + nm(1 - D.turn) + '’s waters.')),
           el('div', { class: 'bq-row' }, btn('↶ Undo', 'ghost small', undo, D.log.length ? {} : { disabled: true }), btn(endArm > Date.now() ? 'Click again to end' : '🏁 End and reveal', 'ghost small', () => {
@@ -9110,7 +9125,7 @@ function fbEnv(){const u=navigator.userAgent;const br=/Edg\//.test(u)?'Edge':/OP
   return 'Chalkline version '+window.CL_VERSION.v+' · '+br+(os?' on '+os:'')+' · screen '+Math.round(screen.width*devicePixelRatio)+'×'+Math.round(screen.height*devicePixelRatio)}
 // ---------- What's new (1.46): pops up once after an update; also in the ⋮ menu. Add an entry here with every build.
 const CL_LOG=[
- {v:'1.48.7',d:'23 Dec 2026',it:[['▶️','YouTube widget: new setting <b>Use my YouTube sign-in</b>. Turn it on to play with YouTube\u2019s normal player, so YouTube Premium can skip ads when you\u2019re signed in to YouTube in the same browser.']]},
+ {v:'1.48.7',d:'23 Dec 2026',it:[['⏭️','Battleships quiz: each question shows its <b>number</b> from your list, and a new <b>⏭ Skip question</b> button swaps in the next question for the same square.'],['▶️','YouTube widget: new setting <b>Use my YouTube sign-in</b>. Turn it on to play with YouTube\u2019s normal player, so YouTube Premium can skip ads when you\u2019re signed in to YouTube in the same browser.']]},
  {v:'1.48.6',d:'23 Dec 2026',old:1,it:[['🖼️','<b>Picture-only questions</b> now save (no text needed). In Battleships quiz the picture shows big in a wider question panel.']]},
  {v:'1.48.5',d:'23 Dec 2026',old:1,it:[['🔢','Battleships quiz: answers are numbered <b>1–4</b> to match your worksheets (switch 🔀 Shuffle answers off in the question editor to keep your order).'],['📁','Your own folders can now hold <b>Classes</b>, <b>Background</b> and <b>Layouts</b> too.']]},
  {v:'1.48.4',d:'23 Dec 2026',old:1,it:[['📁','<b>Toolbar folders</b>: Time, Class, Writing, English, Media and Games each open into their own widgets. Make <b>your own folders</b> too: ⋮ › Customise toolbar › + New folder.'],['↔️','Wider screens fit <b>more buttons on the toolbar</b>.'],['⚓','Battleships quiz: <b>↺ New game</b> in the title bar, and long answers stack in one column instead of spilling out.'],['🌐','Web page: tap <b>✕</b> to clear the address bar.']]},
