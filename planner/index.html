@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My Planner</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Planner">
+<meta name="theme-color" content="#151312">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--panel:light-dark(#fff,#211e1b);--ink:light-dark(#151312,#eeeae4);--mute:light-dark(#6b655e,#a39c93);--line:light-dark(#dcd8d1,#35302b);--acc:#c8371e;--acc2:light-dark(#fbe7e2,#3a1f19);--hi:light-dark(#faf8f5,#1b1917)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:14px max(16px,calc((100vw - 1400px)/2));background:var(--ink);color:var(--bg)}
+header h1{margin:0;font-size:24px;font-weight:800;letter-spacing:-.01em;line-height:1.05}
+nav{display:flex;gap:4px}
+nav button{background:none;border:0;color:inherit;opacity:.7;padding:10px 14px;border-radius:8px;min-height:44px;font-weight:600}
+nav button[aria-current=true]{opacity:1;background:var(--acc);color:#fff}
+#sync{margin-left:auto;font-size:13px;opacity:.75}
+main{max-width:1400px;margin:0 auto;padding:16px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr) 360px;align-items:start}
+.card{background:var(--panel);border-radius:12px;padding:16px;border:1px solid var(--line)}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px}
+.bar h2{margin:0;font-size:20px;font-weight:700;margin-right:auto}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 12px;min-height:40px;font-size:14px;font-weight:600}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+.btn.ghost{border-color:transparent;background:none}
+/* week grid */
+.wk{display:grid;grid-template-columns:48px repeat(7,minmax(0,1fr))}
+.dh{text-align:center;font-size:13px;font-weight:600;color:var(--mute);padding:6px 0;border-bottom:1px solid var(--line)}
+.dh b{display:block;font-size:18px;color:var(--ink)}
+.dh.now b{color:var(--acc)}
+.col{position:relative;border-left:1px solid var(--line);cursor:copy}
+.col.now{background:var(--hi)}
+.hr{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.hl{position:relative}.hl span{position:absolute;right:6px;transform:translateY(-50%);font-size:11px;color:var(--mute)}
+.ev{position:absolute;left:3px;right:3px;border-radius:6px;padding:3px 6px;font-size:12px;line-height:1.2;overflow:hidden;text-align:left;border:0;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 16%,var(--panel));color:var(--ink)}
+.ev b{display:block;font-size:13px}
+.ev.skip{opacity:.45;text-decoration:line-through}
+.ev.onlv,.cls.onlv{opacity:.5;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 12%,var(--panel)) 0 6px,var(--panel) 6px 12px)}
+.adl{font-size:11px;color:var(--mute);text-align:right;padding:6px 6px 0 0}
+.ad{border-left:1px solid var(--line);border-bottom:1px solid var(--line);padding:3px;min-height:30px}
+.lv{display:block;width:100%;text-align:left;border:0;border-radius:6px;background:#0d7680;color:#fff;font-weight:700;font-size:12px;padding:4px 7px;margin-bottom:4px;min-height:24px}
+.day .lv,#todayList .lv{font-size:15px;padding:9px 12px;border-radius:10px;margin-bottom:6px;min-height:40px}
+.ev{cursor:grab;touch-action:pan-y}.ev.drag{cursor:grabbing;box-shadow:0 8px 20px #0004;z-index:5;opacity:.92}
+.ev .dt{display:block;font-weight:700;color:var(--acc);margin-top:2px}
+.pghost{position:absolute;left:3px;right:3px;border:2px dashed var(--acc);border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,transparent);pointer-events:none;font-size:12px;padding:3px 6px;z-index:3}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:12px;font-size:14px}
+.pbar span{flex:1 1 220px}.pbar .seg{border-color:#fff4}.pbar .seg button{color:var(--bg);min-height:34px;padding:4px 10px}.pbar .seg button[aria-pressed=true]{background:var(--acc);color:#fff}.pbar .btn{min-height:34px;color:var(--ink)}
+.pastehere{float:right;font-size:13px;min-height:32px;padding:2px 10px}
+body.pasting .col{cursor:copy}
+.nowline{position:absolute;left:0;right:0;height:2px;background:var(--acc);z-index:2}
+.badge.cat{background:var(--acc2);color:var(--ink)}
+.badge{display:inline-block;font-size:11px;font-weight:700;padding:0 6px;border-radius:9px;background:var(--ink);color:var(--bg);vertical-align:1px}
+/* agenda (phone week + today) */
+.day{margin-bottom:14px}.day h3{margin:0 0 6px;font-size:14px;color:var(--mute);font-weight:700}
+.day h3.now{color:var(--acc)}
+.cls{display:block;width:100%;text-align:left;border:0;border-left:5px solid var(--c);background:color-mix(in srgb,var(--c) 14%,var(--panel));border-radius:10px;padding:10px 12px;margin-bottom:6px;min-height:44px}
+.cls b{font-size:16px}.cls small{display:block;color:var(--mute);font-size:14px}
+.cls.skip{opacity:.5}.cls.skip b{text-decoration:line-through}
+.cls.past{opacity:.6}
+.empty{color:var(--mute);font-size:14px;padding:6px 0}
+/* todo */
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-bottom:6px}
+.add2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px;margin-bottom:10px}
+input,select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:8px 10px;min-height:42px;font-size:16px;width:100%}
+.grp{font-size:13px;font-weight:700;color:var(--mute);margin:14px 0 2px;display:flex;justify-content:space-between;align-items:center}
+.grp.od{color:var(--acc)}
+.it{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line)}
+.tick{flex:none;width:26px;height:26px;border:2px solid var(--mute);border-radius:7px;background:none;margin-top:1px;display:grid;place-items:center;padding:0}
+.tick.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.it .tx{flex:1;text-align:left;background:none;border:0;padding:0;min-height:28px}
+.it .tx>span{display:block}
+.it.done .tx>span{text-decoration:line-through;color:var(--mute)}
+.meta{font-size:13px;color:var(--mute)}
+.meta .late{color:var(--acc);font-weight:700}
+.tag{display:inline-block;font-size:12px;font-weight:600;padding:0 7px;border-radius:9px;margin-right:6px;background:var(--acc2);color:var(--ink)}
+.tag.Marking{background:color-mix(in srgb,#c8371e 18%,var(--panel))}
+.tag.Admin{background:color-mix(in srgb,#b7791f 20%,var(--panel))}
+.tag.Lessons{background:color-mix(in srgb,#2d5fa8 18%,var(--panel))}
+.auto{font-size:11px;color:var(--mute)}
+/* dialog */
+dialog{border:0;border-radius:14px;padding:0;width:min(460px,calc(100vw - 24px));background:var(--panel);color:var(--ink)}
+dialog::backdrop{background:#0007}
+dialog form{padding:18px;display:grid;gap:10px}
+dialog h2{margin:0 0 4px;font-size:20px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500}
+.chk input{width:22px;height:22px;min-height:0}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:36px;height:36px;border-radius:50%;border:3px solid transparent;background:var(--c)}
+.sw button[aria-pressed=true]{border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{flex:1;border:0;background:none;padding:8px;min-height:40px;font-weight:600}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:6px}
+.acts .l{margin-right:auto}
+.hb{background:none;color:inherit;border-color:#fff4;min-height:40px}
+#signin,#setup{position:fixed;inset:0;background:var(--bg);display:grid;place-items:center;z-index:20;padding:16px}
+#signin[hidden],#setup[hidden]{display:none}
+.si{max-width:420px;text-align:center}.si h2{font-size:32px;margin:0 0 8px}.si .btn{font-size:16px;padding:12px 20px}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;display:none;z-index:9}
+.only-narrow{display:none}
+@media (max-width:979px){
+ main{grid-template-columns:minmax(0,1fr)}
+ .only-narrow{display:inline-block}
+ body:not([data-v=todo]) #todoCard{display:none}
+ body[data-v=todo] #mainCard{display:none}
+}
+@media (min-width:980px){ nav button[data-v=todo]{display:none} }
+@media (max-width:700px){ .wk{display:none} }
+@media (min-width:701px){ #weekList{display:none} }
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head>
+<body data-v="today">
+<header><h1>My Planner</h1>
+<nav><button data-v="today" aria-current="true">Today</button><button data-v="week">Week</button><button data-v="todo">To-do</button></nav>
+<span id="sync">Connecting…</span><button class="btn hb" id="menuB" aria-label="Menu">Menu</button></header>
+<div id="signin" hidden><div class="card si"><h2>My Planner</h2><p>Sign in with your Google account to see your timetable and to-do list. Your data syncs across every device you sign in on.</p><button class="btn pri" id="gBtn">Sign in with Google</button><p class="meta" id="siErr"></p></div></div>
+<div id="setup" hidden><div class="card si"><h2>Almost ready</h2><p>This planner still needs its Firebase settings. Paste them into <code>config.js</code>.</p></div></div>
+<main>
+<section class="card" id="mainCard">
+ <div id="pasteBar" class="pbar" hidden><span id="pasteTx"></span><div class="seg" id="pasteType"><button type="button" data-t="once" aria-pressed="true">One time</button><button type="button" data-t="weekly" aria-pressed="false">Every week</button></div><button class="btn" id="pasteX">Done pasting</button></div>
+ <div id="todayView">
+  <div class="bar"><h2 id="todayTitle">Today</h2><button class="btn" id="addClassT">+ Add</button></div>
+  <div id="todayList"></div>
+  <div class="grp" style="margin-top:18px">Due today or overdue</div>
+  <div id="todayTodos"></div>
+ </div>
+ <div id="weekView" hidden>
+  <div class="bar"><h2 id="weekTitle">Week</h2><button class="btn" id="prevW" aria-label="Previous week">‹</button><button class="btn" id="thisW">This week</button><button class="btn" id="nextW" aria-label="Next week">›</button><button class="btn pri" id="addClassW">+ Add</button></div>
+  <div class="wk" id="grid"></div>
+  <div id="weekList"></div>
+ </div>
+</section>
+<aside class="card" id="todoCard">
+ <div class="bar"><h2>To-do</h2></div>
+ <form id="qa"><div class="add"><input id="qaText" placeholder="Add a task…" autocomplete="off" aria-label="New task"><button class="btn pri" type="submit">Add</button></div>
+ <div class="add2"><input type="date" id="qaDue" aria-label="Due date"><select id="qaTag" aria-label="Tag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select></div></form>
+ <div id="todos"></div>
+</aside>
+</main>
+
+<dialog id="clsDlg"><form method="dialog" id="clsForm">
+ <h2 id="clsH">Add to timetable</h2>
+ <label>Category<select id="cCat"><option>Class</option><option>Meeting</option><option>PD course</option><option>Event</option><option>Leave</option><option>Other</option></select></label>
+ <label>Name<input id="cName" placeholder="e.g. Sec 4 EL"></label>
+ <label id="cRoomL">Room or place<input id="cRoom" placeholder="optional"></label>
+ <div class="seg" id="cType"><button type="button" data-t="weekly" aria-pressed="true">Every week</button><button type="button" data-t="once" aria-pressed="false">One time only</button></div>
+ <label id="cDayL">Day<select id="cDay"><option value="1">Monday</option><option value="2">Tuesday</option><option value="3">Wednesday</option><option value="4">Thursday</option><option value="5">Friday</option><option value="6">Saturday</option><option value="0">Sunday</option></select></label>
+ <div class="row" id="cDatesR"><label id="cDateL" hidden><span id="cDateT">Date</span><input type="date" id="cDate"></label><label id="cDate2L" hidden>To<input type="date" id="cDate2"></label></div>
+ <div class="row" id="cTimes"><label>Starts<input type="time" id="cStart" required value="17:00"></label><label>Ends<input type="time" id="cEnd" required value="19:00"></label></div>
+ <div id="cRange"><div class="row"><label>Starts from<input type="date" id="cFrom"></label><label id="cUntilL" hidden>Ends on<input type="date" id="cUntil"></label></div><label class="chk" style="margin-top:8px"><input type="checkbox" id="cNoEnd" checked> No end date</label></div>
+ <div class="sw" id="cCol" aria-label="Colour"></div>
+ <label class="chk" id="cCoverL"><input type="checkbox" id="cCover"> Cover class</label>
+ <label class="chk" id="cMarkL"><input type="checkbox" id="cMark" checked> Add a marking task when the class ends</label>
+ <div class="acts"><button type="button" class="btn ghost l" id="cDel" hidden>Delete</button><button type="button" class="btn" id="cSkip" hidden>Cancel this date only</button><button type="button" class="btn" id="cMove" hidden>Reschedule this date</button><button type="button" class="btn" id="cCopy" hidden>Copy</button><button type="button" class="btn" value="cancel" id="cClose">Close</button><button class="btn pri" id="cSave">Save</button></div>
+</form></dialog>
+
+<dialog id="tdDlg"><form method="dialog" id="tdForm">
+ <h2>Edit task</h2>
+ <label>Task<input id="tText" required></label>
+ <div class="row"><label>Due<input type="date" id="tDue"></label><label>Tag<select id="tTag"><option value="">No tag</option><option>Marking</option><option>Admin</option><option>Lessons</option><option>Other</option></select></label></div>
+ <div class="acts"><button type="button" class="btn ghost l" id="tDel">Delete</button><button type="button" class="btn" id="tClose">Close</button><button class="btn pri">Save</button></div>
+</form></dialog>
+<dialog id="mvDlg"><form method="dialog" id="mvForm"><h2 id="mvH">Move class?</h2><p id="mvTx" style="margin:0"></p><div class="acts"><button type="button" class="btn ghost l" id="mvX">Cancel</button><button type="button" class="btn" id="mvAll">Every week</button><button type="button" class="btn pri" id="mvOne">Just this date</button></div></form></dialog>
+<dialog id="menuDlg"><form method="dialog" id="menuForm"><h2>Menu</h2><p class="meta" id="who"></p>
+ <button type="button" class="btn" id="expB">Download a backup</button>
+ <label>Import data (paste backup text)<textarea id="impT" rows="4" style="font:13px monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:var(--panel);color:var(--ink)"></textarea></label>
+ <button type="button" class="btn" id="impB">Import</button>
+ <div class="acts"><button type="button" class="btn ghost l" id="outB">Sign out</button><button class="btn pri">Close</button></div></form></dialog>
+<div id="msg" role="status"></div>
+
+<script src="vendor/firebase-app-compat.js"></script>
+<script src="vendor/firebase-auth-compat.js"></script>
+<script src="vendor/firebase-firestore-compat.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const COLS=['#c8371e','#2d5fa8','#0d7680','#b7791f','#7b3f8c','#4a5560'];
+const DAYS=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const mins=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+const fmtT=t=>{let m=mins(t),h=Math.floor(m/60),mm=m%60,ap=h>=12?'pm':'am';h=h%12||12;return h+(mm?':'+String(mm).padStart(2,'0'):'')+ap};
+const fmtD=s=>{const d=parse(s);return DAYS[d.getDay()]+' '+d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})};
+const monday=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x};
+
+const G={lo:480,hi:1260,PX:.9};let clip=null,pasteType='once',dragEnd=0,hoverEv=null,hoverSlot=null;
+let db=null,classes={},todos={},loadedC=false,loadedT=false,view='today',weekStart=monday(new Date());
+
+function toast(t){const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>m.style.display='none',3500)}
+function setSync(t){$('sync').textContent=t}
+
+// occurrences of classes on a given date string
+function occOn(ds){
+  const d=parse(ds),out=[];
+  const lv=leaveOn(ds).length>0;
+  for(const [id,c] of Object.entries(classes)){
+    if(c.cat==='Leave')continue;
+    if(c.type==='once'){if(c.date!==ds)continue}
+    else{ if(Number(c.day)!==d.getDay())continue; if(c.from&&ds<c.from)continue; if(c.until&&ds>c.until)continue }
+    out.push({id,c,ds,skip:(c.skips||[]).includes(ds),leave:lv});
+  }
+  return out.sort((a,b)=>mins(a.c.start)-mins(b.c.start));
+}
+function leaveOn(ds){return Object.entries(classes).filter(([,c])=>c.cat==='Leave'&&c.date&&c.date<=ds&&ds<=(c.endDate||c.date)).map(([id,c])=>({id,c,ds}))}
+const lvChip=o=>`<button class="lv" data-id="${esc(o.id)}" data-ds="${o.ds}">${esc(o.c.name||'On leave')}</button>`;
+const colOf=c=>COLS.includes(c.color)?c.color:COLS[0];
+
+const catOf=c=>c.cat||'Class';
+const catB=c=>(catOf(c)==='Class'?'':` <span class="badge cat">${esc(catOf(c))}</span>`)+(c.movedFrom?` <span class="badge cat">Moved</span>`:'');
+function evLabel(o){return `<b>${esc(o.c.name)}${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}</b>${fmtT(o.c.start)}–${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}`}
+
+function renderWeek(){
+  if(drag?.moved)return;
+  const days=[...Array(7)].map((_,i)=>addD(weekStart,i)),today=ymd(new Date());
+  const end=days[6];
+  $('weekTitle').textContent=`${weekStart.getDate()} ${weekStart.toLocaleString('en-GB',{month:'short'})} – ${end.getDate()} ${end.toLocaleString('en-GB',{month:'short'})}`;
+  const all=days.flatMap(d=>occOn(ymd(d)));
+  let lo=8*60,hi=21*60;for(const o of all){lo=Math.min(lo,Math.floor(mins(o.c.start)/60)*60);hi=Math.max(hi,Math.ceil(mins(o.c.end)/60)*60)}
+  const PX=0.9,H=(hi-lo)*PX;G.lo=lo;G.hi=hi;G.PX=PX;
+  let h='<div></div>'+days.map(d=>`<div class="dh${ymd(d)===today?' now':''}">${DAYS[d.getDay()]}<b>${d.getDate()}</b></div>`).join('');
+  if(days.some(d=>leaveOn(ymd(d)).length))h+='<div class="adl">Leave</div>'+days.map(d=>`<div class="ad">${leaveOn(ymd(d)).map(lvChip).join('')}</div>`).join('');
+  let lines='';for(let m=lo;m<=hi;m+=60)lines+=`<div class="hr" style="top:${(m-lo)*PX}px"></div>`;
+  h+=`<div class="hl" style="height:${H}px">${[...Array((hi-lo)/60+1)].map((_,i)=>`<span style="top:${i*60*PX}px">${fmtT(String((lo/60)+i)+':00')}</span>`).join('')}</div>`;
+  const now=new Date(),nm=now.getHours()*60+now.getMinutes();
+  h+=days.map(d=>{const ds=ymd(d);return `<div class="col${ds===today?' now':''}" data-ds="${ds}" style="height:${H}px">${lines}${ds===today&&nm>=lo&&nm<=hi?`<div class="nowline" style="top:${(nm-lo)*PX}px"></div>`:''}${occOn(ds).map(o=>`<button class="ev${o.skip?' skip':''}${o.leave?' onlv':''}" data-id="${esc(o.id)}" data-ds="${ds}" style="--c:${colOf(o.c)};top:${(mins(o.c.start)-lo)*PX}px;height:${Math.max(22,(mins(o.c.end)-mins(o.c.start))*PX-2)}px">${evLabel(o)}</button>`).join('')}</div>`}).join('');
+  $('grid').innerHTML=h;
+  $('weekList').innerHTML=days.map(d=>{const ds=ymd(d),os=occOn(ds);return `<div class="day"><h3 class="${ds===today?'now':''}">${fmtD(ds)}${clip?`<button class="btn pastehere" data-paste="${ds}">Paste here</button>`:''}</h3>${leaveOn(ds).map(lvChip).join('')}${os.length?os.map(clsBtn).join(''):'<div class="empty">No classes</div>'}</div>`}).join('');
+}
+function clsBtn(o){const past=o.ds<ymd(new Date())||(o.ds===ymd(new Date())&&mins(o.c.end)<=new Date().getHours()*60+new Date().getMinutes());
+  return `<button class="cls${o.skip?' skip':''}${past?' past':''}${o.leave?' onlv':''}" data-id="${esc(o.id)}" data-ds="${o.ds}" style="--c:${colOf(o.c)}"><b>${esc(o.c.name)}</b>${o.c.cover?' <span class="badge">Cover</span>':''}${catB(o.c)}${o.skip?' <span class="badge">Cancelled</span>':''}${o.leave&&!o.skip?' <span class="badge">On leave</span>':''}<small>${fmtT(o.c.start)} – ${fmtT(o.c.end)}${o.c.room?' · '+esc(o.c.room):''}</small></button>`}
+
+function renderToday(){
+  const ds=ymd(new Date()),os=occOn(ds);
+  $('todayTitle').textContent='Today · '+fmtD(ds);
+  const tmr=ymd(addD(new Date(),1)),ot=occOn(tmr);
+  $('todayList').innerHTML=leaveOn(ds).map(lvChip).join('')+(os.length?os.map(clsBtn).join(''):'<div class="empty">No classes today.</div>')+
+    `<div class="grp" style="margin-top:14px">Tomorrow · ${fmtD(tmr)}</div>`+leaveOn(tmr).map(lvChip).join('')+(ot.length?ot.map(clsBtn).join(''):'<div class="empty">No classes tomorrow.</div>');
+  const due=visTodos().filter(t=>!t.done&&t.due&&t.due<=ds);
+  $('todayTodos').innerHTML=loadedT?(due.length?due.map(todoRow).join(''):'<div class="empty">Nothing due. Nice.</div>'):'<div class="empty">Loading…</div>';
+}
+
+const visTodos=()=>Object.entries(todos).filter(([,t])=>!t.deleted).map(([id,t])=>({id,...t}));
+function todoRow(t){const ds=ymd(new Date()),late=!t.done&&t.due&&t.due<ds;
+  let when=t.due?(t.due===ds?'Due today':'Due '+fmtD(t.due)):'';
+  return `<div class="it${t.done?' done':''}" data-tid="${esc(t.id)}"><button class="tick${t.done?' on':''}" data-tick aria-label="${t.done?'Mark not done':'Mark done'}">${t.done?'✓':''}</button><button class="tx" data-edit><span>${esc(t.text)}</span><div class="meta">${t.tag?`<span class="tag ${esc(t.tag)}">${esc(t.tag)}</span>`:''}${late?`<span class="late">Overdue · ${fmtD(t.due)}</span>`:esc(when)}${t.auto?' <span class="auto">· added after class</span>':''}</div></button></div>`}
+function renderTodos(){
+  if(!loadedT){$('todos').innerHTML='<div class="empty">Loading…</div>';return}
+  const ds=ymd(new Date()),wkEnd=ymd(addD(monday(new Date()),6));
+  const all=visTodos().sort((a,b)=>(a.due||'9999').localeCompare(b.due||'9999')||(a.created||0)-(b.created||0));
+  const g={Overdue:[],Today:[],'This week':[],Later:[],'No date':[],Done:[]};
+  for(const t of all){if(t.done)g.Done.push(t);else if(!t.due)g['No date'].push(t);else if(t.due<ds)g.Overdue.push(t);else if(t.due===ds)g.Today.push(t);else if(t.due<=wkEnd)g['This week'].push(t);else g.Later.push(t)}
+  g.Done.sort((a,b)=>(b.doneAt||0)-(a.doneAt||0));
+  let h='';for(const[k,v]of Object.entries(g)){if(!v.length)continue;h+=`<div class="grp${k==='Overdue'?' od':''}"><span>${k} · ${v.length}</span>${k==='Done'?'<button class="btn ghost" id="clearDone" style="min-height:32px;padding:2px 8px">Clear done</button>':''}</div>`+(k==='Done'?v.slice(0,15):v).map(todoRow).join('')}
+  $('todos').innerHTML=h||'<div class="empty">No tasks yet. Add one above.</div>';
+}
+function render(){renderToday();renderWeek();renderTodos()}
+
+// auto marking tasks
+let marking=false;
+async function autoMark(){
+  if(!db||!loadedC||!loadedT||marking)return;marking=true;
+  try{
+    const now=new Date(),nm=now.getHours()*60+now.getMinutes(),today=ymd(now);
+    for(let i=0;i<=7;i++){
+      const ds=ymd(addD(now,-i));
+      for(const o of occOn(ds)){
+        const c=o.c;if(o.skip||o.leave||c.mark===false||catOf(c)!=='Class')continue;
+        if(c.since&&ds<c.since)continue;
+        if(ds===today&&mins(c.end)>nm)continue;
+        const id=('m_'+o.id+'_'+ds).replace(/[^A-Za-z0-9_\-.~:@+]/g,'');
+        if(todos[id])continue;
+        const ref=db.doc('todos/'+id);const s=await ref.get();
+        if(s.exists)continue;
+        const d=parse(ds);d.setDate(d.getDate()+7);
+        await ref.set({text:'Mark '+c.name+' work'+(c.cover?' (cover)':''),due:ymd(d),tag:'Marking',done:false,auto:true,classId:o.id,classDate:ds,created:Date.now()});
+      }
+    }
+  }catch(e){console.warn(e)}
+  marking=false;
+}
+
+// navigation
+function show(v){view=v;document.body.dataset.v=v;for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-current',b.dataset.v===v);
+  $('todayView').hidden=v!=='today';$('weekView').hidden=v!=='week';if(v!=='todo')$('mainCard').hidden=false;
+  try{localStorage.setItem('pl.view',v)}catch(e){}}
+document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.v)});
+$('prevW').onclick=()=>{weekStart=addD(weekStart,-7);renderWeek()};
+$('nextW').onclick=()=>{weekStart=addD(weekStart,7);renderWeek()};
+$('thisW').onclick=()=>{weekStart=monday(new Date());renderWeek()};
+
+// class dialog
+let editC=null,editDs=null,cType='weekly',cColor=COLS[0];
+$('cCol').innerHTML=COLS.map(c=>`<button type="button" style="--c:${c}" data-c="${c}" aria-label="Colour ${c}"></button>`).join('');
+function paintCol(){for(const b of $('cCol').children)b.setAttribute('aria-pressed',b.dataset.c===cColor)}
+function setType(t){cType=t;for(const b of $('cType').children)b.setAttribute('aria-pressed',b.dataset.t===t);$('cDayL').hidden=t!=='weekly';$('cRange').hidden=t!=='weekly';$('cDateL').hidden=t!=='once'}
+$('cType').onclick=e=>{const b=e.target.closest('button');if(b)setType(b.dataset.t)};
+$('cCol').onclick=e=>{const b=e.target.closest('button');if(b){cColor=b.dataset.c;paintCol()}};
+function openClass(id,ds){
+  if(!db){toast('Sign in to save.');return}
+  editC=id;editDs=ds;const c=id?classes[id]:{};
+  $('clsH').textContent=id?'Edit':'Add to timetable';
+  $('cCat').value=c.cat||'Class';
+  $('cName').value=c.name||'';$('cRoom').value=c.room||'';
+  setType(c.type||'weekly');
+  const d=ds?parse(ds):new Date();
+  $('cDay').value=String(c.day??d.getDay());$('cDate').value=c.date||ymd(d);$('cDate2').value=c.endDate||'';
+  $('cStart').value=c.start||'17:00';$('cEnd').value=c.end||'19:00';
+  $('cFrom').value=c.from||'';$('cUntil').value=c.until||'';$('cNoEnd').checked=!c.until;$('cUntilL').hidden=!c.until;
+  cColor=c.color||COLS[Object.keys(classes).length%COLS.length];paintCol();
+  $('cCover').checked=!!c.cover;$('cMark').checked=c.mark!==false;catUI();
+  $('cDel').hidden=!id;
+  moveMode=false;$('cCopy').hidden=!id||c.cat==='Leave';
+  const sk=id&&ds&&c.type!=='once';$('cSkip').hidden=!sk;$('cMove').hidden=!sk;
+  if(sk)$('cSkip').textContent=(c.skips||[]).includes(ds)?'Restore '+fmtD(ds):'Cancel '+fmtD(ds)+' only';
+  $('clsDlg').showModal();
+}
+function catUI(){const L=$('cCat').value==='Leave';if(L)setType('once');for(const i of['cType','cDayL','cRange','cTimes','cRoomL','cCol'])$(i).hidden=L||(i==='cDayL'&&cType!=='weekly')||(i==='cRange'&&cType!=='weekly');$('cDateL').hidden=!L&&cType!=='once';$('cDate2L').hidden=!L;$('cDateT').textContent=L?'From':'Date';if(L&&!$('cDate2').value)$('cDate2').value=$('cDate').value;
+  const k=$('cCat').value==='Class';$('cCoverL').hidden=!k;$('cMarkL').hidden=!k;$('cName').placeholder=({Class:'e.g. Sec 4 EL',Meeting:'e.g. Department meeting','PD course':'e.g. Assessment literacy workshop',Event:'e.g. Open house',Leave:'e.g. Annual leave'})[$('cCat').value]||''}
+$('cCat').onchange=()=>{catUI();if(!editC){const m={Meeting:COLS[5],'PD course':COLS[4],Event:COLS[3],Leave:COLS[2]}[$('cCat').value];if(m){cColor=m;paintCol()}}};
+$('cNoEnd').onchange=()=>{$('cUntilL').hidden=$('cNoEnd').checked;if($('cNoEnd').checked)$('cUntil').value=''};
+$('cClose').onclick=()=>$('clsDlg').close();
+let moveMode=false;
+$('cMove').onclick=()=>{moveMode=true;setType('once');$('cDate').value=editDs;$('clsH').textContent='Reschedule '+fmtD(editDs);for(const b of['cSkip','cMove','cCopy','cDel'])$(b).hidden=true;$('cType').hidden=true;$('cDate').focus()};
+$('cCopy').onclick=()=>{const id=editC;$('clsDlg').close();copyEv(id)};
+$('clsForm').onsubmit=async e=>{
+  e.preventDefault();
+  if(moveMode){$('cType').hidden=false;const o=classes[editC];$('clsDlg').close();
+    const nd=$('cDate').value;if(!nd)return;await moveOne({id:editC,ds:editDs},nd,mins($('cStart').value),mins($('cEnd').value));return}
+  if($('cCat').value==='Leave'){const a=$('cDate').value,b=$('cDate2').value||a;if(!a)return;if(b<a){toast('The end date must be on or after the start date.');return}
+    const old=editC?classes[editC]:{};const c={cat:'Leave',name:$('cName').value.trim()||'On leave',type:'once',date:a,endDate:b,start:'00:00',end:'23:59',color:COLS[2],since:old.since||ymd(new Date())};
+    $('clsDlg').close();try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Leave saved')}catch(err){toast('Could not save: '+(err.code||err))}return}
+  if(mins($('cEnd').value)<=mins($('cStart').value)){toast('End time must be after start time.');return}
+  const old=editC?classes[editC]:{};
+  const c={cat:$('cCat').value,name:$('cName').value.trim(),room:$('cRoom').value.trim(),type:cType,start:$('cStart').value,end:$('cEnd').value,color:cColor,cover:$('cCat').value==='Class'&&$('cCover').checked,mark:$('cCat').value==='Class'&&$('cMark').checked,skips:old.skips||[],since:old.since||ymd(new Date())};
+  if(cType==='weekly'){c.day=Number($('cDay').value);c.from=$('cFrom').value;c.until=$('cNoEnd').checked?'':$('cUntil').value}else c.date=$('cDate').value;
+  if(!c.name)return;
+  $('clsDlg').close();
+  try{await (editC?db.doc('classes/'+editC):db.collection('classes').doc()).set(c);toast('Class saved')}catch(err){toast('Could not save: '+(err.code||err))}
+};
+$('cDel').onclick=async()=>{const c=classes[editC];const msg=c.type==='weekly'?'Delete this class from every week?':'Delete this class?';
+  if($('cDel').dataset.arm!=='1'){$('cDel').dataset.arm='1';$('cDel').textContent='Tap again to delete';setTimeout(()=>{$('cDel').dataset.arm='';$('cDel').textContent='Delete'},3000);toast(msg);return}
+  $('cDel').dataset.arm='';$('cDel').textContent='Delete';$('clsDlg').close();
+  try{await db.doc('classes/'+editC).delete();toast('Class deleted')}catch(err){toast('Could not delete')}};
+$('cSkip').onclick=async()=>{const c=classes[editC];let s=[...(c.skips||[])];s=s.includes(editDs)?s.filter(x=>x!==editDs):[...s,editDs].filter(x=>x>=ymd(addD(new Date(),-60)));
+  $('clsDlg').close();try{await db.doc('classes/'+editC).update({skips:s});toast('Updated')}catch(err){toast('Could not save')}};
+for(const id of['addClassT','addClassW'])$(id).onclick=()=>{$('cType').hidden=false;openClass(null,null)};
+const hm=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+const snap=m=>Math.round(m/15)*15;
+function slotAt(x,y){const cols=[...$('grid').querySelectorAll('.col')];if(!cols.length)return null;
+  let col=cols.find(c=>{const r=c.getBoundingClientRect();return x>=r.left&&x<r.right});if(!col)col=x<cols[0].getBoundingClientRect().left?cols[0]:cols[cols.length-1];
+  const r=col.getBoundingClientRect();return{col,ds:col.dataset.ds,m:G.lo+(y-r.top)/G.PX}}
+async function moveOne(src,nd,s,e2){const c=classes[src.id];if(!c)return;
+  try{if(c.type==='once'){await db.doc('classes/'+src.id).update({date:nd,start:hm(s),end:hm(e2)})}
+  else{const skips=[...new Set([...(c.skips||[]),src.ds])];await db.doc('classes/'+src.id).update({skips});
+    const n={...c,type:'once',date:nd,start:hm(s),end:hm(e2),movedFrom:src.ds,skips:[]};delete n.day;delete n.from;delete n.until;
+    await db.collection('classes').doc().set(n)}
+  toast('Moved to '+fmtD(nd)+', '+fmtT(hm(s)))}catch(err){toast('Could not move: '+(err.code||err))}}
+async function moveAll(src,nd,s,e2){try{await db.doc('classes/'+src.id).update({day:parse(nd).getDay(),start:hm(s),end:hm(e2)});toast('Moved every week')}catch(err){toast('Could not move')}}
+// drag to reschedule (mouse or pen on the week grid)
+let drag=null;
+$('grid').addEventListener('pointerdown',e=>{const el=e.target.closest('.ev');if(!el||e.button!==0||e.pointerType==='touch'||!db)return;
+  const r=el.getBoundingClientRect();drag={el,id:el.dataset.id,ds:el.dataset.ds,x:e.clientX,y:e.clientY,off:e.clientY-r.top,moved:false,c:classes[el.dataset.id]}});
+addEventListener('pointermove',e=>{
+  if(drag){if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    if(!drag.moved){drag.moved=true;drag.el.classList.add('drag');drag.tip=document.createElement('span');drag.tip.className='dt';drag.el.append(drag.tip)}
+    const sl=slotAt(e.clientX,e.clientY-drag.off);if(!sl)return;const dur=mins(drag.c.end)-mins(drag.c.start);
+    let m=Math.max(G.lo,Math.min(G.hi-dur,snap(sl.m)));drag.to={ds:sl.ds,m,dur};
+    if(drag.el.parentNode!==sl.col)sl.col.append(drag.el);drag.el.style.top=(m-G.lo)*G.PX+'px';
+    drag.tip.textContent='→ '+fmtD(sl.ds)+', '+fmtT(hm(m))+'–'+fmtT(hm(m+dur));return}
+  if(clip){const sl=e.target.closest?.('#grid .col')?slotAt(e.clientX,e.clientY):null;hoverSlot=sl;
+    let g=$('pgh');if(!sl){g?.remove();return}
+    const dur=mins(clip.end)-mins(clip.start),m=Math.max(G.lo,Math.min(G.hi-dur,snap(sl.m)));hoverSlot={ds:sl.ds,m};
+    if(!g){g=document.createElement('div');g.id='pgh';g.className='pghost'}if(g.parentNode!==sl.col)sl.col.append(g);
+    g.style.top=(m-G.lo)*G.PX+'px';g.style.height=dur*G.PX+'px';g.textContent='Paste '+clip.name+' · '+fmtT(hm(m))}
+});
+addEventListener('pointerup',()=>{if(!drag)return;const d=drag;drag=null;if(!d.moved)return;dragEnd=Date.now();
+  const t=d.to;if(!t||(t.ds===d.ds&&hm(t.m)===d.c.start)){renderWeek();return}
+  if(d.c.type==='once'){moveOne(d,t.ds,t.m,t.m+t.dur);return}
+  pendingMv={src:d,to:t};$('mvH').textContent='Move '+d.c.name+'?';
+  $('mvTx').textContent=`From ${fmtD(d.ds)}, ${fmtT(d.c.start)} to ${fmtD(t.ds)}, ${fmtT(hm(t.m))}. Move just this date, or every week from now on?`;
+  $('mvDlg').showModal()});
+let pendingMv=null;
+$('mvX').onclick=()=>{$('mvDlg').close();pendingMv=null;renderWeek()};
+$('mvDlg').addEventListener('cancel',()=>{pendingMv=null;renderWeek()});
+$('mvOne').onclick=()=>{const p=pendingMv;$('mvDlg').close();if(p)moveOne(p.src,p.to.ds,p.to.m,p.to.m+p.to.dur)};
+$('mvAll').onclick=()=>{const p=pendingMv;$('mvDlg').close();if(p)moveAll(p.src,p.to.ds,p.to.m,p.to.m+p.to.dur)};
+// copy and paste
+function copyEv(id){const c=classes[id];if(!c)return;clip={...c};pasteType=c.type==='weekly'?'weekly':'once';paintPaste();
+  $('pasteTx').textContent=matchMedia('(max-width:700px)').matches?`Copied “${c.name}”. Tap “Paste here” on a day.`:`Copied “${c.name}”. Click a time on the timetable to paste it.`;
+  $('pasteBar').hidden=false;document.body.classList.add('pasting');if(view==='today')show('week');renderWeek()}
+function endPaste(){clip=null;$('pasteBar').hidden=true;document.body.classList.remove('pasting');$('pgh')?.remove();renderWeek()}
+function paintPaste(){for(const b of $('pasteType').children)b.setAttribute('aria-pressed',b.dataset.t===pasteType)}
+$('pasteType').onclick=e=>{const b=e.target.closest('button');if(b){pasteType=b.dataset.t;paintPaste()}};
+$('pasteX').onclick=endPaste;
+async function pasteAt(ds,m){if(!clip||!db)return;const dur=mins(clip.end)-mins(clip.start);
+  const n={...clip,start:hm(m),end:hm(m+dur),skips:[],since:ymd(new Date())};delete n.movedFrom;delete n.date;delete n.day;delete n.from;delete n.until;
+  if(pasteType==='weekly'){n.type='weekly';n.day=parse(ds).getDay();n.from=ds;n.until=''}else{n.type='once';n.date=ds}
+  try{await db.collection('classes').doc().set(n);toast('Pasted on '+fmtD(ds)+', '+fmtT(hm(m)))}catch(err){toast('Could not paste')}}
+$('grid').addEventListener('pointerover',e=>{const el=e.target.closest('.ev');if(el)hoverEv=el.dataset.id});
+addEventListener('keydown',e=>{const typing=/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||document.querySelector('dialog[open]');
+  if(e.key==='Escape'&&clip&&!typing){endPaste();return}
+  if(typing||!(e.ctrlKey||e.metaKey))return;
+  if(e.key==='c'&&hoverEv&&classes[hoverEv]){e.preventDefault();copyEv(hoverEv)}
+  if(e.key==='v'&&clip&&hoverSlot?.ds){e.preventDefault();pasteAt(hoverSlot.ds,hoverSlot.m)}});
+document.addEventListener('click',e=>{
+  if(Date.now()-dragEnd<300)return;
+  const ph=e.target.closest('[data-paste]');if(ph){pasteAt(ph.dataset.paste,mins(clip.start));return}
+  const ev=e.target.closest('.ev,.cls,.lv');if(ev){$('cType').hidden=false;openClass(ev.dataset.id,ev.dataset.ds);return}
+  const col=e.target.closest('.col');if(col&&(e.target===col||e.target.classList?.contains('hr')||e.target.id==='pgh')){const sl=slotAt(e.clientX,e.clientY);
+    if(clip){if(hoverSlot)pasteAt(hoverSlot.ds,hoverSlot.m);return}
+    $('cType').hidden=false;openClass(null,col.dataset.ds);setType('once');$('cDate').value=col.dataset.ds;if(sl){const m=snap(sl.m);$('cStart').value=hm(m);$('cEnd').value=hm(m+120)}return}
+  const row=e.target.closest('.it');if(row){const id=row.dataset.tid;
+    if(e.target.closest('[data-tick]'))toggle(id);else if(e.target.closest('[data-edit]'))openTodo(id);return}
+  if(e.target.id==='clearDone')clearDone();
+});
+
+// todos
+async function toggle(id){const t=todos[id];if(!t||!db)return;
+  try{await db.doc('todos/'+id).update({done:!t.done,doneAt:t.done?0:Date.now()})}catch(e){toast('Could not save')}}
+$('qa').onsubmit=async e=>{e.preventDefault();const text=$('qaText').value.trim();if(!text)return;if(!db){toast('Sign in to save.');return}
+  const t={text,due:$('qaDue').value,tag:$('qaTag').value,done:false,created:Date.now()};
+  $('qaText').value='';
+  try{await db.collection('todos').add(t)}catch(err){toast('Could not save: '+(err.code||err));$('qaText').value=text}};
+let editT=null;
+function openTodo(id){editT=id;const t=todos[id];$('tText').value=t.text;$('tDue').value=t.due||'';$('tTag').value=t.tag||'';$('tdDlg').showModal()}
+$('tClose').onclick=()=>$('tdDlg').close();
+$('tdForm').onsubmit=async e=>{e.preventDefault();const id=editT;$('tdDlg').close();
+  try{await db.doc('todos/'+id).update({text:$('tText').value.trim(),due:$('tDue').value,tag:$('tTag').value})}catch(err){toast('Could not save')}};
+async function delTodo(id){const t=todos[id];
+  try{if(t.auto)await db.doc('todos/'+id).update({deleted:true});else await db.doc('todos/'+id).delete()}catch(e){toast('Could not delete')}}
+$('tDel').onclick=()=>{$('tdDlg').close();delTodo(editT);toast('Task deleted')};
+async function clearDone(){for(const t of visTodos().filter(t=>t.done))await delTodo(t.id);toast('Cleared')}
+
+try{const v=localStorage.getItem('pl.view');if(v)show(v)}catch(e){}
+render();
+setInterval(()=>{render();autoMark()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){render();autoMark()}});
+
+// ---- Firebase sync ----
+function startSync(fs,uid){
+  const base='users/'+uid+'/';
+  db={collection:p=>fs.collection(base+p),doc:p=>fs.doc(base+p)};
+  const timer=setTimeout(()=>setSync('Offline · changes will sync later'),10000);
+  let firm={c:false,t:false};
+  const done=()=>{if(firm.c&&firm.t){clearTimeout(timer);setSync('Saved · synced')}};
+  const opts={includeMetadataChanges:true};
+  unsub.push(db.collection('classes').onSnapshot(opts,s=>{classes={};for(const d of s.docs)classes[d.id]=d.data();loadedC=true;if(!s.metadata.fromCache)firm.c=true;
+    if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderToday();renderWeek();if(firm.c&&firm.t)autoMark()},
+    e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
+  unsub.push(db.collection('todos').onSnapshot(opts,s=>{todos={};for(const d of s.docs)todos[d.id]=d.data();loadedT=true;if(!s.metadata.fromCache)firm.t=true;
+    if(s.metadata.hasPendingWrites)setSync('Saving…');else done();renderTodos();renderToday();if(firm.c&&firm.t)autoMark()},
+    e=>{clearTimeout(timer);setSync('Not syncing: '+e.code)}));
+}
+let unsub=[],auth=null;
+(()=>{
+  const cfg=window.PLANNER_FIREBASE_CONFIG;
+  if(!window.firebase||!cfg||!cfg.apiKey){$('setup').hidden=false;setSync('Not set up');return}
+  firebase.initializeApp(cfg);auth=firebase.auth();const fs=firebase.firestore();
+  fs.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  const prov=new firebase.auth.GoogleAuthProvider();prov.setCustomParameters({prompt:'select_account'});
+  auth.getRedirectResult().catch(e=>{$('siErr').textContent='Sign-in failed: '+(e.message||e.code)});
+  $('gBtn').onclick=async()=>{$('siErr').textContent='';
+    try{await auth.signInWithPopup(prov)}catch(e){
+      if(/popup-blocked|operation-not-supported|popup-closed-by-browser/.test(e.code||''))auth.signInWithRedirect(prov);
+      else if(e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('siErr').textContent='Sign-in failed: '+(e.message||e.code)}};
+  auth.onAuthStateChanged(u=>{
+    for(const f of unsub)f();unsub=[];classes={};todos={};loadedC=loadedT=false;db=null;
+    if(!u){$('signin').hidden=false;setSync('Signed out');render();return}
+    $('signin').hidden=true;$('who').textContent='Signed in as '+(u.email||u.displayName||'you');
+    startSync(fs,u.uid);render();
+  });
+})();
+$('menuB').onclick=()=>$('menuDlg').showModal();
+$('outB').onclick=async()=>{$('menuDlg').close();if(auth)await auth.signOut()};
+$('expB').onclick=()=>{const data={classes,todos,exported:new Date().toISOString()};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));a.download='planner-backup-'+ymd(new Date())+'.json';document.body.append(a);a.click();a.remove()};
+$('impB').onclick=async()=>{if(!db){toast('Sign in first');return}
+  let d;try{d=JSON.parse($('impT').value)}catch(e){toast('That text is not a valid backup.');return}
+  let n=0;const ok=/^[A-Za-z0-9_\-.~:@+]{1,200}$/;
+  try{for(const k of['classes','todos'])for(const[id,v]of Object.entries(d[k]||{})){if(!ok.test(id)||typeof v!=='object'||!v)continue;await db.doc(k+'/'+id).set(v);n++}
+    $('impT').value='';$('menuDlg').close();toast('Imported '+n+' items')}catch(e){toast('Import stopped: '+(e.code||e))}};
+}
+</script>
+</body></html>

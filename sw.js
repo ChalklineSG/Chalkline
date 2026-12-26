@@ -10,6 +10,7 @@ async function fillImgs(){const c=await caches.open(IMGC);const want=new Set(Obj
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('chalkline-')&&k!==CACHE&&k!==IMGC).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));fillImgs()});
 self.addEventListener('message',e=>{if(e.data==='fill-imgs')e.waitUntil(fillImgs())});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
+  if(u.origin===location.origin&&u.pathname.includes('/planner/'))return; /* My Planner is a separate app: leave its requests alone */
   if(u.origin===location.origin){const rel=u.href.slice(self.registration.scope.length).split('?')[0];
     if(IMGS[rel]){const k=ikey(rel);e.respondWith(caches.open(IMGC).then(c=>c.match(k).then(m=>m||fetch(r).then(res=>{if(res.ok)c.put(k,res.clone());return res}))));return}
     e.respondWith(fetch(r).then(res=>{if(res.ok){const cp=res.clone();caches.open(CACHE).then(c=>c.put(r.mode==='navigate'?'./':r,cp))}return res}).catch(()=>caches.match(r.mode==='navigate'?'./':r).then(m=>m||caches.match('./'))));return}
