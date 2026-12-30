@@ -1161,13 +1161,15 @@ html[data-ui=dark] #dock{background:#0e1312;box-shadow:0 8px 30px #000a}
 .q-c.on{animation:q-wiggle 3.2s ease-in-out 1s infinite}
 .q-peek.on{animation-name:q-bob}
 /* 1.46.2 painted critters: walk in from the nearest side, turn and dash off when it gets loud */
-.q-art{transform:translate(var(--off),var(--offy,0px));transition:transform 4.6s cubic-bezier(.3,.15,.45,1)}
+.q-art{transform:translate(var(--off),var(--offy,0px));transition:transform 8s cubic-bezier(.3,.12,.5,1)}
 .q-art.on{transform:translate(0,0)}
-.q-art:not(.on){transition-duration:1.05s;transition-timing-function:cubic-bezier(.6,0,.95,.6)}
+.q-art:not(.on){transition-duration:4.6s;transition-timing-function:cubic-bezier(.45,0,.75,1)}
+.q-ex{opacity:0;transform-box:fill-box;transform-origin:50% 100%;transform:scale(.2);transition:transform .25s cubic-bezier(.3,1.6,.5,1),opacity .2s}
+.q-art.q-alert .q-ex{opacity:1;transform:scale(1)}
 .q-art .q-f{transform-box:fill-box;transform-origin:50% 50%;transform:scaleX(var(--fo));transition:transform .22s}
 .q-art.on .q-f{transform:scaleX(var(--fl))}
-.q-art.on .q-bob{animation:q-step .3s ease-in-out 0s 15 alternate}
-.q-art:not(.on) .q-bob{animation:q-step2 .16s ease-in-out 0s 7 alternate}
+.q-art.on .q-bob{animation:q-step .32s ease-in-out 0s 25 alternate}
+.q-art:not(.on) .q-bob{animation:q-step2 .2s ease-in-out 0s 23 alternate}
 .q-art.k-f.on .q-bob,.q-art.k-s.on .q-bob{animation:q-swim 1.6s ease-in-out infinite alternate}
 .q-art.k-o.on .q-bob{animation:q-float 3.4s ease-in-out infinite alternate}
 @keyframes q-step{from{transform:translateY(0)}to{transform:translateY(-14px)}}
@@ -8991,7 +8993,7 @@ window.FLAT = (function () {
       const clock = h('div', { class: 'q-clock' }), card = h('div', { class: 'q-card', hidden: true });
       hud.append(btn, dots, lvlBar);
       const view = h('div', { class: 'view q' }, svgWrap, msg, clock, hud, card); b.append(view);
-      let shown = [], celebrated = false, slots = [];
+      let shown = [], celebrated = false, slots = [], alerting = new Set();
       // random spots: critters can repeat; peekers hide behind random cover on the ground, poppers float in open space
       function layout() { const wk = D.scene === 'random' ? SKEYS[Math.floor(Math.random() * SKEYS.length)] : D.scene, Z = SCENES[wk], n = D.count, out = [];
         const pool = []; while (pool.length < n) pool.push(...[...Z.sp.keys()].sort(() => Math.random() - .5)); pool.length = n;
@@ -9009,19 +9011,23 @@ window.FLAT = (function () {
           const [fw, fh] = s.dim[c] || [300, 300], m = REG[kind].m * k, sw = fw >= fh ? m : m * fw / fh, sh = fw >= fh ? m * fh / fw : m, face = s.sp[c][0];
           const fin = face === 'F' ? 1 : (-side) * (face === 'R' ? 1 : -1), fout = face === 'F' ? 1 : -fin, off = side < 0 ? -(x + sw / 2 + 60) : (1600 - x + sw / 2 + 60);
           const top = kind === 'g' ? -sh : -sh / 2;
-          return `<g transform="translate(${x} ${y})"><g class="q-art k-${kind}" data-i="${i}" style="--off:${Math.round(off)}px;--offy:${kind === 'f' ? -180 : 0}px;--fl:${fin};--fo:${fout}"><g class="q-bob"><g class="q-f"><image href="${ART['cr_' + wk + '_' + c] || ''}" x="${(-sw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}"/></g></g></g></g>`; }).join('')}</svg>`;
+          return `<g transform="translate(${x} ${y})"><g class="q-art k-${kind}" data-i="${i}" style="--off:${Math.round(off)}px;--offy:${kind === 'f' ? -180 : 0}px;--fl:${fin};--fo:${fout}"><g class="q-bob"><g class="q-f"><image href="${ART['cr_' + wk + '_' + c] || ''}" x="${(-sw / 2).toFixed(1)}" y="${top.toFixed(1)}" width="${sw.toFixed(1)}" height="${sh.toFixed(1)}"/></g><g transform="translate(0 ${Math.max(top - 14, 150 - y).toFixed(1)})"><g class="q-ex"><path d="M-30 -96h60a16 16 0 0 1 16 16v50a16 16 0 0 1-16 16h-16l-14 16-14-16h-16a16 16 0 0 1-16-16v-50a16 16 0 0 1 16-16z" fill="#fff" stroke="#e23b2e" stroke-width="7" stroke-linejoin="round"/><rect x="-7" y="-86" width="14" height="38" rx="7" fill="#e23b2e"/><circle cy="-34" r="8" fill="#e23b2e"/></g></g></g></g></g>`; }).join('')}</svg>`;
         slots = [...svgWrap.querySelectorAll('.q-art')]; paint(); }
       const order = () => D.lay ? D.lay.order : [];
-      function paint() { const o = order(); slots.forEach((g, i) => g.classList.toggle('on', shown.includes(i)));
+      function paint() { const o = order(); slots.forEach((g, i) => g.classList.toggle('on', shown.includes(i) || alerting.has(i)));
         dots.innerHTML = ''; for (let i = 0; i < o.length; i++) dots.append(h('i', { class: i < shown.length ? 'on' : '' }));
         dots.classList.toggle('q-many', o.length > 10); lvlBar.hidden = !D.bar; }
       function allOut() { celebrated = true; view.classList.add('q-win'); if (D.snd !== 'none' && window.TSND) TSND.play(D.snd);
         if (D.tOn && running()) { const left = timeLeft(); pauseT(); D.tLeft = left; save(); say('Everyone came out with ' + fmtT(left) + ' to spare! 🎉', 'win'); showCard(true); } else say('Everyone came out! Well done! 🎉', 'win'); }
       function reveal() { const o = order().filter(i => !shown.includes(i)); if (!o.length) return; shown.push(o[0]); paint(); if (shown.length >= order().length && !celebrated) allOut(); }
-      function scare() { if (!shown.length) return; const n = D.scare === 'all' ? shown.length : +D.scare; shown.splice(-n, n); celebrated = false; view.classList.remove('q-win'); paint();
+      function scare() { if (!shown.length) return; const n = D.scare === 'all' ? shown.length : +D.scare; const gone = shown.splice(-n, n); celebrated = false; view.classList.remove('q-win');
+        // startled: a "!" pops up over each one, then they run back off screen
+        gone.forEach(i => { alerting.add(i); const g = slots[i]; if (g) g.classList.add('q-alert'); });
+        paint(); const sl = slots; setTimeout(() => { if (sl !== slots) return; gone.forEach(i => alerting.delete(i)); paint(); }, 700);
+        setTimeout(() => { if (sl !== slots) return; gone.forEach(i => { if (!alerting.has(i) && slots[i]) slots[i].classList.remove('q-alert'); }); }, 2600);
         if (D.tOn && running() && +D.tPen) { D.tEnd += +D.tPen * 1000; save(); }
         say('Too loud! They ran away…' + (D.tOn && running() && +D.tPen ? ' (+' + D.tPen + ' s)' : ''), 'loud'); view.classList.remove('q-shake'); void view.offsetWidth; view.classList.add('q-shake'); }
-      function newRound(keepSpots) { shown = []; celebrated = false; view.classList.remove('q-win'); msg.className = 'q-msg'; card.hidden = true; pauseT(); D.tLeft = D.tTotal; if (!keepSpots) layout(); save(); drawScene(); }
+      function newRound(keepSpots) { shown = []; alerting.clear(); celebrated = false; view.classList.remove('q-win'); msg.className = 'q-msg'; card.hidden = true; pauseT(); D.tLeft = D.tTotal; if (!keepSpots) layout(); save(); drawScene(); }
       let msgT; function say(t, cl) { msg.textContent = t; msg.className = 'q-msg show ' + (cl || ''); clearTimeout(msgT); if (cl !== 'win') msgT = setTimeout(() => msg.className = 'q-msg', 2200); }
       // built-in timer: runs while listening
       const fmtT = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s / 60) + ':' + pad(s % 60); };
@@ -9647,7 +9653,7 @@ function fbEnv(){const u=navigator.userAgent;const br=/Edg\//.test(u)?'Edge':/OP
   return 'Chalkline version '+window.CL_VERSION.v+' · '+br+(os?' on '+os:'')+' · screen '+Math.round(screen.width*devicePixelRatio)+'×'+Math.round(screen.height*devicePixelRatio)}
 // ---------- What's new (1.46): pops up once after an update; also in the ⋮ menu. Add an entry here with every build.
 const CL_LOG=[
- {v:'1.49.11',d:'30 Dec 2026',it:[['🐾','Quiet critters now walk in slowly from the far side, instead of popping in. This works on iPads with Reduce Motion turned on too.']]},{v:'1.49.10',old:1,d:'30 Dec 2026',it:[['🧭','The first-visit tour now shows how to use <b>Live screen</b>.']]},{v:'1.49.9',old:1,d:'30 Dec 2026',it:[['🔢','Live screen: a simple <b>6-digit code</b>, and <b>Reconnect to my laptop</b> with no code next time.']]},{v:'1.49.8',old:1,d:'30 Dec 2026',it:[['📡','New: <b>Live screen</b>. Teach from your iPad and show it on the laptop on the projector. ⋮ › Live screen.']]},{v:'1.49.7',old:1,d:'30 Dec 2026',it:[['⌨️','Press <b>\\</b> (above Enter) to turn full screen on or off.']]},{v:'1.49.6',old:1,d:'28 Dec 2026',it:[['👥','<b>Team members</b> in every team game (Scoreboard, Hot seat, Tic Tac Toe, Snakes and Ladders, Category Clash, Memory game, Line \'Em Up, Battleships): pick a class in ⚙ settings, shuffle into teams or tap names to move them. Includes today\'s class.']]},{v:'1.49.5',old:1,d:'26 Dec 2026',it:[['🧊','New <b>Iceberg</b> sticker and a shinier <b>Treasure chest</b> in the Under the sea pack.'],['✕','The Stickers panel\'s close button and pack buttons now stay in view while you scroll.']]},{v:'1.49.4',old:1,d:'26 Dec 2026',it:[['⛵','New <b>Ship</b> sticker in the Under the sea pack.']]},{v:'1.49.3',old:1,d:'24 Dec 2026',it:[['👥','<b>Class lists</b> is now in the <b>Class</b> folder on the toolbar.']]},{v:'1.49.2',old:1,d:'24 Dec 2026',it:[['🧭','New: a short <b>first-visit tour</b> for new teachers. Replay it any time from <b>? Help</b>.'],['🧰','New teachers now start with a simpler toolbar: Background, Class, Layouts, Time, Media, Writing, Quiet critters, Games and To-do list.']]},{v:'1.49.1',old:1,d:'24 Dec 2026',it:[['🛠️','Fixed: the <b>Layouts</b> panel (and a few other panels) showed up blank.']]},
+ {v:'1.49.11',d:'30 Dec 2026',it:[['🐾','Quiet critters now walk in slowly from the far side, instead of popping in. When it gets too loud, a ! pops up over their heads and they run back off screen. This works on iPads with Reduce Motion turned on too.']]},{v:'1.49.10',old:1,d:'30 Dec 2026',it:[['🧭','The first-visit tour now shows how to use <b>Live screen</b>.']]},{v:'1.49.9',old:1,d:'30 Dec 2026',it:[['🔢','Live screen: a simple <b>6-digit code</b>, and <b>Reconnect to my laptop</b> with no code next time.']]},{v:'1.49.8',old:1,d:'30 Dec 2026',it:[['📡','New: <b>Live screen</b>. Teach from your iPad and show it on the laptop on the projector. ⋮ › Live screen.']]},{v:'1.49.7',old:1,d:'30 Dec 2026',it:[['⌨️','Press <b>\\</b> (above Enter) to turn full screen on or off.']]},{v:'1.49.6',old:1,d:'28 Dec 2026',it:[['👥','<b>Team members</b> in every team game (Scoreboard, Hot seat, Tic Tac Toe, Snakes and Ladders, Category Clash, Memory game, Line \'Em Up, Battleships): pick a class in ⚙ settings, shuffle into teams or tap names to move them. Includes today\'s class.']]},{v:'1.49.5',old:1,d:'26 Dec 2026',it:[['🧊','New <b>Iceberg</b> sticker and a shinier <b>Treasure chest</b> in the Under the sea pack.'],['✕','The Stickers panel\'s close button and pack buttons now stay in view while you scroll.']]},{v:'1.49.4',old:1,d:'26 Dec 2026',it:[['⛵','New <b>Ship</b> sticker in the Under the sea pack.']]},{v:'1.49.3',old:1,d:'24 Dec 2026',it:[['👥','<b>Class lists</b> is now in the <b>Class</b> folder on the toolbar.']]},{v:'1.49.2',old:1,d:'24 Dec 2026',it:[['🧭','New: a short <b>first-visit tour</b> for new teachers. Replay it any time from <b>? Help</b>.'],['🧰','New teachers now start with a simpler toolbar: Background, Class, Layouts, Time, Media, Writing, Quiet critters, Games and To-do list.']]},{v:'1.49.1',old:1,d:'24 Dec 2026',it:[['🛠️','Fixed: the <b>Layouts</b> panel (and a few other panels) showed up blank.']]},
  {v:'1.49',d:'23 Dec 2026',old:1,it:[['🔴','New game: <b>Line \u2019Em Up</b>. Four in a row for two teams. Answer a question from your lists to drop a disc.'],['🏆','New game: <b>Category Clash</b>. A points board: pick questions from your lists for each category, save boards, and share them with a link.'],['🧠','New: <b>Mind map</b>. Drag, type and colour branches for brainstorming.'],['🪑','New: <b>Seating plan</b>. Random seats for a class in rows, pairs, groups, a U-shape or a meeting table, with locks and keep-apart pairs.'],['🔍','<b>Moriarty\u2019s Hidden Gang</b> now shrinks to fit the widget instead of scrolling.']]},
  {v:'1.48.7',d:'23 Dec 2026',old:1,it:[['⏭️','Battleships quiz: each question shows its <b>number</b> from your list, and a new <b>⏭ Skip question</b> button swaps in the next question for the same square.'],['▶️','YouTube widget: new setting <b>Use my YouTube sign-in</b>. Turn it on to play with YouTube\u2019s normal player, so YouTube Premium can skip ads when you\u2019re signed in to YouTube in the same browser.']]},
  {v:'1.48.6',d:'23 Dec 2026',old:1,it:[['🖼️','<b>Picture-only questions</b> now save (no text needed). In Battleships quiz the picture shows big in a wider question panel.']]},
