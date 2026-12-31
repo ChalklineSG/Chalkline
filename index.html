@@ -977,6 +977,15 @@ svg.im{flex:1;min-height:0;width:100%;display:block;background:#fff;overflow:hid
 .ac-codebox span{font-weight:700;flex-basis:100%}.ac-codebox input{flex:1;min-width:120px;font:inherit;padding:7px 10px;border:1px solid #d6d4cc;border-radius:9px;text-transform:uppercase;letter-spacing:1px}.ac-codebox input::placeholder{text-transform:none;letter-spacing:0}
 .cl-fn{color:#5b6170;font-size:12.5px;margin:6px 0 0}
 
+.cn-btn{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #2f5bd3;color:#2f5bd3;background:#fff;border-radius:999px;padding:3px 10px;font:inherit;font-weight:700;font-size:13px;cursor:pointer;white-space:nowrap;vertical-align:middle}
+.cn-btn:hover{background:#eef3ff}
+.cn-hint{position:absolute;left:8px;right:8px;top:8px;z-index:6;background:#fff4c2;color:#3a3214;border:1px solid #f0d36b;border-radius:12px;padding:7px 8px 7px 12px;font-size:13px;display:flex;gap:8px;align-items:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.cn-hint button{margin-left:auto;background:#1d1d1f;color:#fff;border:0;border-radius:999px;padding:6px 12px;font:inherit;font-weight:700;font-size:12.5px;white-space:nowrap;cursor:pointer}
+@container (max-width:330px){.cn-hint>span{display:none}.cn-hint button{margin:0 auto}}
+.cn-box{width:min(380px,100%)}.cn-l{display:block;font-weight:700;margin:10px 0 4px;font-size:12.5px;color:#3d4250}.cn-l small{font-weight:500;color:#5b6170}
+.cn-l input,.cn-l textarea{display:block;width:100%;box-sizing:border-box;font:inherit;font-size:14px;border:1px solid #d6d4cc;border-radius:10px;padding:8px 10px;margin-top:4px;background:#fff;color:#1d1d1f}
+.cn-l textarea{height:190px;resize:vertical;line-height:1.45}.cn-cnt{display:block;color:#5b6170;margin-top:6px}.cn-err{color:#c0392b;font-weight:600;margin:6px 0 0}
+
 .ly2-foot{display:flex;align-items:center;margin-top:14px;padding-top:10px;border-top:1px solid #ece7d8}
 .ly2-empty{text-align:center;background:#fff;border:2px dashed #e3decd;border-radius:18px;padding:30px 20px;display:flex;flex-direction:column;align-items:center;gap:8px}.ly2-empty .em{font-size:44px}.ly2-empty b{font-size:19px}.ly2-empty span{color:var(--muted);max-width:440px}
 .ly2-hint{color:#4a504c;font-size:15px;margin:0 0 12px}
@@ -4889,11 +4898,47 @@ function drag(handle,start){
 }
 function classSelect(w,key,onchange){
   const sel=h('select',{class:'inline','aria-label':'Class'});
-  const fill=()=>{sel.innerHTML='';for(const c of classList())sel.append(h('option',{value:c},c));if(!S.classes[w.data[key]])w.data[key]=S.currentClass in S.classes?S.currentClass:classList()[0];sel.value=w.data[key]};
-  fill();sel.addEventListener('change',()=>{w.data[key]=sel.value;save();onchange&&onchange()});
+  const set=n=>{w.data[key]=n;fill();save();onchange&&onchange();CN.hint(sel,()=>w.data[key],set)};
+  const fill=()=>{sel.innerHTML='';for(const c of classList())sel.append(h('option',{value:c},c));sel.append(h('option',{value:'__new'},'＋ New class…'));if(!S.classes[w.data[key]])w.data[key]=S.currentClass in S.classes?S.currentClass:classList()[0];sel.value=w.data[key]};
+  fill();sel.addEventListener('change',()=>{if(sel.value==='__new'){sel.value=w.data[key];CN.edit(null,set);return}w.data[key]=sel.value;save();onchange&&onchange();CN.hint(sel,()=>w.data[key],set)});
   sel.addEventListener('focus',fill);
+  // ✏️ Names goes next to the dropdown, and the example-names note on the widget, once it is on the board
+  const nb=CN.btn(()=>w.data[key],set);let tries=0;const place=()=>{if(sel.isConnected){if(sel.nextElementSibling!==nb)sel.after(nb);CN.hint(sel,()=>w.data[key],set)}else if(tries++<20)setTimeout(place,100)};setTimeout(place,0);
   return sel;
 }
+/* ---------- 1.50 type class names right inside the widgets that use a class ---------- */
+const CN={
+  isExample(c){return c==='Example class'&&JSON.stringify(S.classes[c]||[])===JSON.stringify(EXAMPLE_NAMES)},
+  // open the editor: c = class to edit, or null for a new class. done(name) runs after Save.
+  edit(c,done){const isNew=!c||!(c in S.classes);const ov=h('div',{class:'ac-ov cn-ov',onclick:e=>{if(e.target===ov)ov.remove()}});
+    const nm=h('input',{type:'text',value:isNew?'':c,placeholder:'e.g. Sec 2A',maxLength:40}),ta=h('textarea',{placeholder:'Aisyah\nBryan\nChloe\n…',spellcheck:false});ta.value=isNew?'':(S.classes[c]||[]).join('\n');
+    const cnt=h('small',{class:'cn-cnt'}),upd=()=>{const n=ta.value.split('\n').map(s=>s.trim()).filter(Boolean).length;cnt.textContent='Use first names only. '+n+' name'+(n===1?'':'s')+'.'};ta.oninput=upd;upd();
+    // pasting a row from Excel (tabs) or a comma list: one name per line
+    ta.addEventListener('paste',e=>{const t=(e.clipboardData||window.clipboardData).getData('text');if(t&&/[\t,]/.test(t)&&!/\n.*\n/.test(t.trim())){e.preventDefault();const add=t.split(/[\t,]+/).map(s=>s.trim()).filter(Boolean).join('\n');ta.setRangeText(add,ta.selectionStart,ta.selectionEnd,'end');upd()}});
+    const err=h('p',{class:'cn-err',hidden:true});
+    const save_=()=>{const names=ta.value.split('\n').map(s=>s.trim()).filter(Boolean);let n=nm.value.trim();
+      if(!n){err.hidden=false;err.textContent='Give the class a name, e.g. Sec 2A.';nm.focus();return}
+      if(!names.length){err.hidden=false;err.textContent='Type at least one name.';ta.focus();return}
+      if((isNew||n!==c)&&S.classes[n]){err.hidden=false;err.textContent='You already have a class called “'+n+'”.';nm.focus();return}
+      if(isNew){S.classes[n]=names;S.classOrder&&S.classOrder.push(n)}
+      else if(n!==c){if(S.classOrder)S.classOrder=S.classOrder.map(x=>x===c?n:x);S.classes[n]=names;delete S.classes[c];if(S.used){S.used[n]=S.used[c];delete S.used[c]}if(S.today&&S.today[c]){S.today[n]=S.today[c];delete S.today[c]}
+        for(const w of S.widgets){if(w.data&&w.data.cls===c)w.data.cls=n;if(w.data&&w.data.tm&&w.data.tm.cls===c)w.data.tm.cls=n}if(S.currentClass===c)S.currentClass=n}
+      else S.classes[c]=names;
+      if(S.used&&S.used[n])S.used[n]=S.used[n].filter(x=>names.includes(x));S.currentClass=n;save();ov.remove();
+      done&&done(n);for(const w of S.widgets){const j=JSON.stringify(w.data||{});if(j.includes('"'+n+'"')||(c&&j.includes('"'+c+'"'))){try{remount(w)}catch(e){}}}
+      toast(isNew?'Added “'+n+'”':'Saved “'+n+'”')};
+    ov.append(h('div',{class:'ac-box cn-box'},h('button',{class:'ac-x',title:'Close',onclick:()=>ov.remove()},'✕'),h('h3',null,isNew?'✏️ New class':'✏️ Your class'),
+      h('label',{class:'cn-l'},'Class name',nm),h('label',{class:'cn-l'},h('span',null,'Names, one per line ',h('small',null,'(or paste from Excel)')),ta),cnt,err,
+      h('div',{class:'ac-row'},h('button',{class:'ac-lnk',onclick:()=>{ov.remove();openPanel('classes')}},'All classes…'),h('div',null,h('button',{class:'btn',onclick:()=>ov.remove()},'Cancel'),' ',h('button',{class:'btn primary',onclick:save_},'Save')))));
+    document.body.append(ov);setTimeout(()=>(isNew?nm:ta).focus(),50)},
+  btn(get,set){return h('button',{class:'cn-btn',title:'Type the names in this class',onclick:e=>{e.stopPropagation();const c=get();this.edit(this.isExample(c)?null:c,n=>set(n))}},'✏️ Names')},
+  // the yellow "example names" note on top of a widget
+  hint(el,get,set){const body=el&&el.closest&&el.closest('.wg')?.querySelector('.wg-body');if(!body)return;let x=body.querySelector(':scope>.cn-hint');
+    if(!this.isExample(get())){x&&x.remove();return}
+    if(!x){x=h('div',{class:'cn-hint'},h('span',null,'👋 These are ',h('b',null,'example names'),'.'),h('button',{onclick:e=>{e.stopPropagation();this.edit(null,n=>set(n))}},'✏️ Type in your class'));body.prepend(x)}}
+};
+
+
 function fmt(sec){sec=Math.max(0,Math.ceil(sec));const h_=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return h_?h_+':'+pad(m)+':'+pad(s):pad(m)+':'+pad(s)}
 function hm(d){return d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}
 
@@ -5113,7 +5158,7 @@ W.picker={title:'Name picker',cat:'people',w:460,h:440,desc:'Spin a wheel, slot 
   const thS=h('select',{id:'pk-t'+w.id},h('option',{value:'random'},'🎲 Random (new theme each pick)'),...PICK_LIST.map(([v,t])=>h('option',{value:v},t)));thS.value=D.theme;
   b.append(h('div',{class:'set'},h('label',null,'Theme',thS),h('label',{style:'flex-direction:row;gap:8px;align-items:center'},nr,"Take a name off the wheel once it's picked, until everyone has had a turn"),
     h('label',null,'Spin length',secs),
-    h('p',{class:'hint'},'Edit names in Classes on the toolbar. Each class keeps its own round.'),h('div',null,h('button',{class:'btn primary',onclick:()=>{D.noRepeat=nr.checked;D.secs=+secs.value;D.theme=thS.value;if(D.theme!=='random')D.curT=D.theme;save();draw();api.closeSettings()}},'Done'))));
+    h('div',{class:'pn-row',style:'flex-wrap:wrap;gap:6px'},h('button',{class:'btn primary small',onclick:()=>CN.edit(CN.isExample(D.cls)?null:D.cls,n=>{D.cls=n;save();remount(w)})},'✏️ Edit the names in this class'),h('button',{class:'btn small',onclick:()=>CN.edit(null,n=>{D.cls=n;save();remount(w)})},'＋ New class')),h('p',{class:'hint'},'Each class keeps its own round.'),h('div',null,h('button',{class:'btn primary',onclick:()=>{D.noRepeat=nr.checked;D.secs=+secs.value;D.theme=thS.value;if(D.theme!=='random')D.curT=D.theme;save();draw();api.closeSettings()}},'Done'))));
   let order=null,rot=0,spinning=false,raf=0,pending=null;
   function pool(){const all=classNames(D.cls);if(!D.noRepeat)return all;const u=S.used[D.cls]||[];return all.filter(n=>!u.includes(n)||n===pending)}
   function names(){const p=pool();if(order){const o=order.filter(n=>p.includes(n));p.forEach(n=>{if(!o.includes(n))o.push(n)});order=o;return o}return p}
@@ -8264,7 +8309,7 @@ Fri | 11:20 | 12:40 | 4E1 Oral practice | Library`;
         const ls = h('select'); SP_LAYOUTS.forEach(([k, n]) => ls.append(h('option', { value: k }, n))); ls.value = D.layout;
         ls.onchange = () => { D.layout = ls.value; const def = { pairs: [4, 3], rows: [5, 6], groups: [2, 4], u: [5, 6], table: [4, 3] }[D.layout]; D.rows = def[0]; D.cols = def[1]; if (D.layout === 'table') D.front = 'bottom'; D.locks = []; save(); draw(); };
         const stp = (lab, k, min, max) => h('div', { class: 'sp-stp' }, h('span', null, lab), h('button', { onclick: () => { D[k] = Math.max(min, D[k] - 1); save(); draw(); } }, '−'), h('b', null, String(D[k])), h('button', { onclick: () => { D[k] = Math.min(max, D[k] + 1); save(); draw(); } }, '＋'));
-        p.append(h('h4', null, 'Class'), cs, h('h4', null, 'Layout'), ls);
+        p.append(h('h4', null, 'Class'), cs, h('div', { style: 'margin-top:6px' }, CN.btn(() => cls(), n => { D.cls = n; D.seats = []; D.locks = []; save(); draw(); })), h('h4', null, 'Layout'), ls);
         if (D.layout === 'table') p.append(stp('Chairs per side', 'per', 2, 12), h('label', { class: 'sp-ck' }, h('input', { type: 'checkbox', checked: !!D.ends, onchange: e => { D.ends = e.target.checked; save(); draw(); } }), ' Seats at the two ends'));
         else if (D.layout === 'u') p.append(stp('Seats down each side', 'rows', 2, 10), stp('Seats along the bottom', 'cols', 1, 12));
         else p.append(stp('Rows', 'rows', 1, 10), stp(D.layout === 'groups' ? 'Groups per row' : D.layout === 'pairs' ? 'Pairs per row' : 'Desks per row', 'cols', 1, 10));
@@ -10063,7 +10108,7 @@ const ACCT={user:null,app:null,auth:null,state:'off',last:0,pt:null,busy:false,p
     ov.append(h('div',{class:'ac-box'},h('h3',null,title),h('p',{class:'ac-sub'},msg),h('div',{class:'ac-row'},h('span'),h('div',null,h('button',{class:'btn',onclick:()=>done(false)},'Not now'),' ',h('button',{class:'btn primary',onclick:()=>done(true)},okText)))));document.body.append(ov)})},
   hashShare(){const m=/[#&]share=([A-Za-z0-9-]{8,12})/.exec(location.hash);if(!m)return;history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>this.receive(m[1]),600)}
 };
-window.__CL.ACCT=ACCT;
+window.__CL.ACCT=ACCT;window.__CL.CN=CN;
 try{const k=sessionStorage.getItem('chalkline.synced');if(k){sessionStorage.removeItem('chalkline.synced');ACCT.pulling=false;ACCT.reloaded=k;setTimeout(()=>k==='welcome'?ACCT.card('💻➜📱','Welcome back','Your layouts, class lists and question lists are here.'):toast('Updated with changes from your other device'),900)}}catch(e){}
 ACCT.init();ACCT.hashShare();
 
@@ -10097,7 +10142,7 @@ const TM={
       const cls=Object.keys(S.classes||{});
       const sel=h('select',{onchange:()=>{t.cls=sel.value;t.a={};save();draw();show()}},h('option',{value:''},'No class'),...cls.map(c=>h('option',{value:c},c)));sel.value=S.classes[t.cls]?t.cls:'';
       const r=this.roster(D);
-      sec.append(h('div',{class:'tm-row'},h('span',{class:'tm-l'},'Class'),sel,
+      sec.append(h('div',{class:'tm-row'},h('span',{class:'tm-l'},'Class'),sel,CN.btn(()=>t.cls,n=>{t.cls=n;t.a={};save();draw();show()}),
         h('button',{class:'btn small primary',disabled:!r.length,onclick:()=>{const m=shuffle(r.slice());t.a={};m.forEach((n,k)=>t.a[n]=k%teams.length);save();draw();show()}},'🔀 Shuffle into teams'),
         h('button',{class:'btn small',disabled:!r.length,onclick:()=>{t.a={};save();draw();show()}},'Clear'),
         t.cls&&S.classes[t.cls]?todayBtn(()=>t.cls):null));
@@ -10134,10 +10179,11 @@ window.__CL.TM=TM;
 
 const TOUR={i:0,steps:[
  ['.tool[data-k="f:class"]','👋 Welcome to Chalkline!','Tap any tool to put it on your board. Folders like <b>Class</b> and <b>Time</b> open to show more tools. Drag widgets around and resize them from the corner.'],
+ ['.tool[data-k="f:class"]','👥 Add your class','Open <b>Class ▾ › Class lists</b>, or tap <b>✏️ Names</b> on the Name picker, and type or paste your students’ first names. You only type them once: every widget that uses that class (Name picker, Group maker, Seating plan, team games) uses the same list.'],
  ['#tb .tool:last-child','More widgets live here','Tap <b>More</b> to see everything (games, English tools, media), or search for one.'],
- ['.tool[data-k="bg"]','Make it yours','Change the <b>Background</b>, then save your set-up in <b>Layouts</b> to load it again next lesson. Add your class lists under <b>Class</b>.'],
+ ['.tool[data-k="bg"]','Make it yours','Change the <b>Background</b>, then save your set-up in <b>Layouts</b> to load it again next lesson.'],
  ['#tb .side','Screens, undo and help','Use <b>+ Screens</b> for different parts of a lesson, ↶ to undo, and <b>?</b> any time for help. You can replay this tour from Help.'],
- ['.side1[title="More options"]','📡 Teaching from an iPad?','Tap <b>⋮ › Live screen</b> to show your iPad on the projector. Start it on the laptop, then type the 6-digit code on the iPad.']],
+ ['.side1[title="More options"]','📡 Teaching from an iPad?','Tap <b>⋮</b> to sign in with Google and keep your layouts and classes on every device. Then <b>⋮ › Show on another device</b> puts your iPad on the projector.']],
  start(){if(!document.querySelector('#tb .tool'))return;this.end();this.i=0;this.dim=h('div',{class:'tour-dim',onclick:()=>this.end()});this.hl=h('div',{class:'tour-hl'});this.b=h('div',{class:'tour-b'});document.body.append(this.dim,this.hl,this.b);this.kh=e=>{if(e.key==='Escape')this.end()};document.addEventListener('keydown',this.kh);this.show()},
  show(){const st=this.steps[this.i];let t=document.querySelector('#tb '+st[0].replace('#tb ',''))||document.querySelector('#tb');if(this.i===0&&!document.querySelector('#tb .tool[data-k="f:class"]'))t=document.querySelector('#tb .tool')||t;
   const r=t.getBoundingClientRect(),pd=4;Object.assign(this.hl.style,{left:r.left-pd+'px',top:r.top-pd+'px',width:r.width+pd*2+'px',height:r.height+pd*2+'px'});
