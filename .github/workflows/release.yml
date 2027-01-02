@@ -1,0 +1,35 @@
+# Chalkline release: every other Monday 3am Singapore time, copy the test copy (test/) to the live site.
+# First release Monday 18 Jan 2027, then every 14 days. Run it by hand from the Actions tab for an urgent release.
+name: Release test to live
+on:
+  schedule:
+    - cron: '0 19 * * 0'   # Sunday 19:00 UTC = Monday 03:00 SGT
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this a release Monday?
+        id: due
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import datetime,os
+          d=(datetime.datetime.utcnow()+datetime.timedelta(hours=8)).date()
+          n=(d-datetime.date(2027,1,18)).days
+          manual=os.environ.get('GITHUB_EVENT_NAME')=='workflow_dispatch'
+          print('go='+('yes' if manual or (n>=0 and n%14==0) else 'no'))
+          PY
+      - name: Copy test copy to live
+        if: steps.due.outputs.go == 'yes'
+        run: |
+          rsync -a --exclude manifest.webmanifest --exclude stats test/ ./
+          git config user.name ChalklineSG
+          git config user.email ChalklineSG@users.noreply.github.com
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing new to release"; exit 0; fi
+          V=$(grep -o "chalkline-[0-9.]*'" sw.js | head -1 | tr -d "'")
+          git commit -m "Release ${V#chalkline-} (scheduled)"
+          git push
