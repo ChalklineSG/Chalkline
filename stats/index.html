@@ -1,0 +1,81 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Chalkline usage</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f6f5f1;color:#1d1d2b}
+.top{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:16px 24px;background:#fff;border-bottom:1px solid #e6e3da}.top h1{margin:0;font-size:22px}
+.seg{display:flex;gap:6px}.seg button{padding:6px 12px;border-radius:999px;background:#eef;border:0;font:600 13px inherit;font-family:inherit;cursor:pointer;color:#1d1d2b}.seg button.on{background:#4a5bd8;color:#fff}
+.who{margin-left:auto;color:#666;font-size:13px}.who button{margin-left:8px;border:1px solid #ccd;background:#fff;border-radius:999px;padding:4px 10px;cursor:pointer;font:inherit}
+.wrap{padding:20px 24px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1400px}
+@media(max-width:900px){.wrap{grid-template-columns:repeat(2,minmax(0,1fr))}.span2{grid-column:1/-1!important}}
+.t{background:#fff;border-radius:16px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}.t small{color:#666;font-size:13px}.t .n{font-size:32px;font-weight:800;margin:4px 0 2px}.t em{font-style:normal;color:#2e7d57;font-size:13px;font-weight:600}
+.card{background:#fff;border-radius:16px;padding:16px 18px;box-shadow:0 1px 3px rgba(0,0,0,.06);grid-column:span 2}.card h3{margin:0 0 12px;font-size:16px}
+.chart{display:flex;align-items:flex-end;gap:3px;height:200px;border-bottom:1px solid #ddd}.bc{flex:1;height:100%;display:flex;align-items:flex-end;position:relative}.bar{width:100%;background:#4a5bd8;border-radius:3px 3px 0 0;min-height:1px}.bc:hover .bar{background:#2e3aa8}
+.bc .tip{display:none;position:absolute;bottom:100%;left:50%;transform:translateX(-50%);background:#1d1d2b;color:#fff;font-size:12px;padding:3px 7px;border-radius:6px;white-space:nowrap;z-index:2}.bc:hover .tip{display:block}
+.ax{display:flex;justify-content:space-between;font-size:12px;color:#777;margin-top:6px}
+.wr{display:grid;grid-template-columns:150px 1fr 48px;gap:10px;align-items:center;font-size:14px;margin:7px 0}.wb{background:#f0f0f4;border-radius:6px;height:14px}.wb i{display:block;height:100%;background:#f2b705;border-radius:6px}.wr b{text-align:right}
+.split{display:flex;height:22px;border-radius:8px;overflow:hidden;margin:8px 0 10px;background:#eee}.leg{font-size:13px;color:#444;display:flex;gap:16px;flex-wrap:wrap}.dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.note{grid-column:1/-1;font-size:13px;color:#666;background:#fff8d6;border:1px solid #f0d36b;border-radius:12px;padding:10px 14px}
+.box{max-width:760px;margin:60px auto;background:#fff;border-radius:18px;padding:26px 28px;box-shadow:0 4px 20px rgba(0,0,0,.08)}.box h2{margin:0 0 8px}.box p{line-height:1.5}
+.pri{background:#1d1d2b;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:700 15px inherit;font-family:inherit;cursor:pointer}
+textarea{width:100%;height:220px;font:12px ui-monospace,Menlo,monospace;border:1px solid #ccd;border-radius:10px;padding:10px}
+ol li{margin:6px 0}.empty{color:#777;font-size:14px;padding:20px 0}
+</style></head><body><div id="app"><div class="box"><h2>📊 Chalkline usage</h2><p>Loading…</p></div></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+const CFG=Object.assign({"apiKey": "AIzaSyBWCPuoHdUZiDdTiY2K2Orzjp7hVG_wNDU", "authDomain": "chalkline-65a4f.firebaseapp.com", "databaseURL": "https://chalkline-65a4f-default-rtdb.asia-southeast1.firebasedatabase.app", "projectId": "chalkline-65a4f", "appId": "1:697506850699:web:cc1b8c4f132779cba2718e"},JSON.parse(localStorage.getItem('chalkline.fbcfg')||'{}')),TITLES={"timer": "Timer", "stopwatch": "Stopwatch", "clock": "Clock", "picker": "Name picker", "groups": "Group maker", "noise": "Quiet critters", "traffic": "Traffic light", "text": "Text", "draw": "Drawing board", "qr": "QR code", "poll": "Quick poll", "symbols": "Work mode", "dice": "Dice", "countdown": "Exam countdown", "dict": "Dictionary", "word": "Word of the day", "agenda": "Lesson agenda", "todo": "To-do list", "exam": "Exam timer", "starters": "Sentence starters", "sticker": "Sticker", "scoreboard": "Scoreboard", "image": "Image", "pdf": "PDF", "present": "Presentations", "video": "Video", "embed": "YouTube / Spotify", "web": "Web page", "bships": "Battleships quiz", "hotseat": "Hot seat", "link": "Link", "webcam": "Webcam", "calendar": "Calendar", "timetable": "Timetable", "hangman": "Hangman", "tictactoe": "Tic Tac Toe", "snakes": "Snakes and Ladders", "sherlock": "Moriarty", "lineup": "Line ", "clash": "Category Clash", "mindmap": "Mind map", "seating": "Seating plan", "memory": "Memory game", "flash": "Flashcards", "race": "Race timer", "popup": "Pop-up!"},BASE_RULES={
+  "rules": {
+    "rooms": { "$code": { ".read": true, ".write": true, ".validate": "$code.matches(/^[A-Z0-9]{10,40}$/)" } },
+    "pair": { "$pin": { ".read": true, ".write": true, ".validate": "$pin.matches(/^[0-9]{6}$/)" } },
+    "cl": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" } },
+    "share": { "$code": { ".read": true, ".write": "auth != null && !data.exists() && $code.matches(/^[A-Z2-9]{8}$/)", ".validate": "newData.hasChildren(['v','t','by']) && newData.child('by').val() === auth.uid" } }
+  }
+}
+,STAT_RULE={ ".read": "auth != null && auth.uid === '__UID__'", "$day": { "$dev": { ".write": "$day.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $dev.matches(/^[a-z0-9]{12}$/)", ".validate": "newData.hasChildren(['o','t'])", "o": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() < 100000" }, "k": { ".validate": "newData.isString() && newData.val().length < 3" }, "s": { ".validate": "newData.isNumber()" }, "t": { ".validate": "newData.isNumber()" }, "w": { "$w": { ".validate": "$w.matches(/^[a-z0-9]{1,20}$/) && newData.isNumber() && newData.val() < 10000" } }, "$other": { ".validate": false } } } }
+;
+const DB=localStorage.getItem('chalkline.statDB')||CFG.databaseURL;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dstr=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const back=n=>{const d=new Date();d.setDate(d.getDate()-n);return dstr(d)};
+const nice=k=>{const d=new Date(k+'T00:00');return d.getDate()+' '+d.toLocaleString('en-GB',{month:'short'})};
+let user=null,data=null,range=30;
+firebase.initializeApp(CFG);const auth=firebase.auth();
+const emu=JSON.parse(localStorage.getItem('chalkline.fbcfg')||'{}').emu;if(emu)auth.useEmulator(emu);
+function signInBox(msg){app.innerHTML=`<div class="box"><h2>📊 Chalkline usage</h2><p>${msg||'Only the owner can see this page. Sign in with your Google account.'}</p><button class="pri" id="si">Sign in with Google</button></div>`;
+  $('#si').onclick=()=>{const p=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(p).catch(e=>{if(/popup/i.test(e.code||''))auth.signInWithRedirect(p);else alert(e.message)})}}
+function rulesBox(){const r=JSON.parse(JSON.stringify(BASE_RULES));r.rules.stats=JSON.parse(JSON.stringify(STAT_RULE).replace('__UID__',user.uid));const txt=JSON.stringify(r,null,2);
+  app.innerHTML=`<div class="box"><h2>📊 One step to switch this on</h2><p>Signed in as <b>${esc(user.email||'')}</b>. The database doesn't let anyone read the usage counts yet. Let it show them to you:</p>
+  <ol><li>Tap <b>Copy rules</b> below.</li><li>In the <a href="https://console.firebase.google.com/project/${CFG.projectId}/database/${CFG.projectId}-default-rtdb/rules" target="_blank" rel="noopener">Firebase console › Realtime Database › Rules</a>, select everything (Ctrl+A) and paste.</li><li>Tap <b>Publish</b>, then come back and refresh this page.</li></ol>
+  <p style="font-size:13px;color:#666">These are your current rules plus a new <b>stats</b> part. Only your account (${esc(user.uid)}) can read the counts.</p>
+  <textarea readonly id="rt">${esc(txt)}</textarea><p><button class="pri" id="cp">Copy rules</button> <button class="pri" style="background:#fff;color:#1d1d2b;border:1.5px solid #ccd" id="so">Sign out</button></p></div>`;
+  $('#cp').onclick=()=>{navigator.clipboard.writeText(txt).then(()=>$('#cp').textContent='✓ Copied',()=>{$('#rt').select();document.execCommand('copy');$('#cp').textContent='✓ Copied'})};$('#so').onclick=()=>auth.signOut()}
+async function load(){app.innerHTML='<div class="box"><h2>📊 Chalkline usage</h2><p>Loading the counts…</p></div>';
+  const tok=await user.getIdToken();const from=back(119);
+  const r=await fetch(DB+'/stats.json?auth='+tok+'&orderBy=%22$key%22&startAt=%22'+from+'%22'+(CFG.ns?'&ns='+CFG.ns:''));
+  if(r.status===401||r.status===403){rulesBox();return}
+  if(!r.ok){app.innerHTML='<div class="box"><h2>📊 Chalkline usage</h2><p>Couldn’t load the counts ('+r.status+'). Check the internet connection and refresh.</p></div>';return}
+  data=(await r.json())||{};draw()}
+function draw(){const days=[];for(let i=range-1;i>=0;i--)days.push(back(i));const inR=new Set(days),wk=new Set(days.slice(-7));
+  const devs=new Map(),first=new Map(),wc={};let opens=0;const perDay=days.map(d=>Object.keys(data[d]||{}).length);
+  for(const d of Object.keys(data).sort())for(const [id,v] of Object.entries(data[d]||{})){if(!first.has(id))first.set(id,d);if(!inR.has(d))continue;
+    const x=devs.get(id)||{days:0,s:0,k:'l'};x.days++;x.s=x.s||v.s;x.k=v.k||x.k;devs.set(id,x);opens+=v.o||0;for(const [w,c] of Object.entries(v.w||{}))wc[w]=(wc[w]||0)+c}
+  const n=devs.size,wkAct=new Set();for(const d of days.slice(-7))for(const id of Object.keys(data[d]||{}))wkAct.add(id);
+  const newWk=[...first.entries()].filter(([id,d])=>wk.has(d)).length,signed=[...devs.values()].filter(x=>x.s).length;
+  const K={l:0,i:0,o:0};for(const x of devs.values())K[x.k in K?x.k:'o']++;const pct=k=>n?Math.round(K[k]/n*100):0;
+  const B=[[1,2,'Opened 1–2 days','#c9b8f5'],[3,9,'3–9 days','#a9e6b3'],[10,1e9,'10+ days (regulars)','#2f9e6e']].map(([a,b,l,c])=>[l,[...devs.values()].filter(x=>x.days>=a&&x.days<=b).length,c]);
+  const top=Object.entries(wc).sort((a,b)=>b[1]-a[1]).slice(0,10),tm=top.length?top[0][1]:1,mx=Math.max(1,...perDay),schoolDays=days.filter(d=>{const g=new Date(d+'T00:00').getDay();return g&&g<6}).length||1;
+  const seg=[['Today',1],['7 days',7],['30 days',30],['90 days',90]].map(([l,v])=>`<button data-r="${v}" class="${v===range?'on':''}">${l}</button>`).join('');
+  app.innerHTML=`<div class="top"><h1>📊 Chalkline usage</h1><div class="seg">${seg}</div><span class="who">Only you can see this page · ${esc(user.email||'')}<button id="rf">↻ Refresh</button><button id="so">Sign out</button></span></div>
+  <div class="wrap">
+  <div class="t"><small>Devices using Chalkline (${range===1?'today':range+' days'})</small><div class="n">${n}</div><em>${newWk?'▲ '+newWk+' new this week':'no new devices this week'}</em></div>
+  <div class="t"><small>Active this week</small><div class="n">${wkAct.size}</div><em>devices opened it at least once</em></div>
+  <div class="t"><small>Times opened (${range===1?'today':range+' days'})</small><div class="n">${opens}</div><em>${range>1?'about '+Math.round(opens/schoolDays)+' a school day':'since midnight'}</em></div>
+  <div class="t"><small>Signed in with Google</small><div class="n">${signed}</div><em>of ${n} device${n===1?'':'s'}</em></div>
+  <div class="card span2"><h3>Devices each day</h3>${n?`<div class="chart">${days.map((d,i)=>`<div class="bc"><span class="tip">${nice(d)}: ${perDay[i]}</span><div class="bar" style="height:${perDay[i]/mx*100}%"></div></div>`).join('')}</div><div class="ax"><span>${nice(days[0])}</span><span>${nice(days[Math.floor(days.length/2)])}</span><span>${nice(days[days.length-1])}</span></div>`:'<div class="empty">No visits yet in this period.</div>'}</div>
+  <div class="card span2"><h3>Most-used widgets (times added)</h3>${top.length?top.map(([w,c])=>`<div class="wr"><span>${esc(TITLES[w]||w)}</span><div class="wb"><i style="width:${c/tm*100}%"></i></div><b>${c}</b></div>`).join(''):'<div class="empty">No widgets added yet in this period.</div>'}</div>
+  <div class="card span2"><h3>Laptop or iPad</h3><div class="split"><div style="width:${pct('l')}%;background:#4a5bd8"></div><div style="width:${pct('i')}%;background:#1aa3b8"></div><div style="width:${pct('o')}%;background:#bbb"></div></div>
+   <div class="leg"><span><i class="dot" style="background:#4a5bd8"></i>Laptop ${pct('l')}%</span><span><i class="dot" style="background:#1aa3b8"></i>iPad ${pct('i')}%</span><span><i class="dot" style="background:#bbb"></i>Phone or other ${pct('o')}%</span></div></div>
+  <div class="card span2"><h3>How heavy is use?</h3>${B.map(([l,c,col])=>`<div class="wr"><span>${l}</span><div class="wb"><i style="width:${n?c/n*100:0}%;background:${col}"></i></div><b>${c}</b></div>`).join('')}</div>
+  <div class="note">Counts are anonymous: each device gets a random number. No teacher names, emails, class lists or student names are collected. A teacher using a laptop and an iPad counts as 2 devices. Counting started when this page went live.</div></div>`;
+  app.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{range=+b.dataset.r;draw()});$('#rf').onclick=load;$('#so').onclick=()=>auth.signOut()}
+auth.onAuthStateChanged(u=>{user=u;if(u)load().catch(e=>{app.innerHTML='<div class="box"><p>Something went wrong: '+esc(e.message)+'</p></div>'});else signInBox()});
+</script></body></html>
